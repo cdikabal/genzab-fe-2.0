@@ -1711,15 +1711,6 @@ function HomeFeed({
               enabled={!isTransitioning}
               onGestureEvent={gestureHandler}
               onEnded={onGestureEnd}
-              // Constrain to horizontal motion so the inner details
-              // ScrollView can take vertical drags on Android. Without
-              // these, the parent gesture handler eats every touch and
-              // the ScrollView never sees a scroll, which is why Android
-              // users couldn't reach the bottom of the expanded card.
-              //   activeOffsetX = activate at ±15px horizontal
-              //   failOffsetY  = bail at ±20px vertical (yield to scroll)
-              activeOffsetX={[-15, 15]}
-              failOffsetY={[-20, 20]}
             >
               <Animated.View style={styles.cardWrap}>
                 <Animated.View style={[styles.card, styles.activeCard, activeCardStyle, animatedExpandCardStyle]}>
@@ -1763,18 +1754,8 @@ function HomeFeed({
                     style={[styles.detailsBlock, detailsAnimatedStyle]}
                   >
                     <ScrollView
-                      // flex:1 ensures the ScrollView takes the full height
-                      // of its capped parent on Android — without it the
-                      // ScrollView shrinks to content height and there's
-                      // nothing to scroll past.
-                      style={styles.detailsScroll}
                       nestedScrollEnabled
                       bounces
-                      // On Android a parent gesture handler can still steal
-                      // touches once it activates; this keeps the scroller
-                      // first in line for vertical drags.
-                      keyboardShouldPersistTaps="handled"
-                      overScrollMode="always"
                       showsVerticalScrollIndicator={false}
                       contentContainerStyle={styles.detailsScrollContent}
                     >
@@ -3964,16 +3945,8 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     flexShrink: 1,
   },
-  // The ScrollView itself — flex:1 so it fills detailsBlock's animated
-  // maxHeight on Android. Without this, the scroller measures to its
-  // content height and Android won't render any scrollable area.
-  detailsScroll: {
-    flex: 1,
-    alignSelf: 'stretch',
-  },
   detailsScrollContent: {
     paddingBottom: 94,
-    flexGrow: 1,
   },
   detailsFade: {
     position: 'absolute',
