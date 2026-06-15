@@ -1,5 +1,5 @@
-import * as Haptics from 'expo-haptics';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import * as Haptics from "expo-haptics";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Dimensions,
@@ -16,9 +16,12 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  View
-} from 'react-native';
-import { GestureHandlerRootView, PanGestureHandler } from 'react-native-gesture-handler';
+  View,
+} from "react-native";
+import {
+  GestureHandlerRootView,
+  PanGestureHandler,
+} from "react-native-gesture-handler";
 import Animated, {
   Easing,
   runOnJS,
@@ -28,7 +31,7 @@ import Animated, {
   withSequence,
   withSpring,
   withTiming,
-} from 'react-native-reanimated';
+} from "react-native-reanimated";
 import {
   createAlphaEvent,
   deleteAlphaEvent,
@@ -39,8 +42,8 @@ import {
   loginWithCode,
   sendEventMessage,
   updateAlphaEvent,
-} from '../../services/events'; // adjust path if needed
-import { supabase } from '../../supabase';
+} from "../../services/events"; // adjust path if needed
+import { supabase } from "../../supabase";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -95,7 +98,7 @@ interface ParseResult {
   timeUnderstood: boolean;
 }
 
-type AttachmentSource = 'photo' | 'gdrive' | 'onedrive';
+type AttachmentSource = "photo" | "gdrive" | "onedrive";
 
 interface PendingAttachment {
   source: AttachmentSource;
@@ -104,47 +107,61 @@ interface PendingAttachment {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const { width, height } = Dimensions.get('window');
+const { width, height } = Dimensions.get("window");
 const HOLD_DURATION_MS = 1000;
 const UNLOCK_DELAY_MS = 120;
 const ATTENDEE_SIZE = 64;
 const LIST_ATTENDEE_SIZE = 52;
 
 const WORD_NUMBERS: Record<string, number> = {
-  a: 1, an: 1,
-  one: 1, two: 2, three: 3, four: 4, five: 5,
-  six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
-  eleven: 11, twelve: 12,
+  a: 1,
+  an: 1,
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
 };
 
 // Mock contact book surfaced by the Add-hosts / Share-event pickers. Gives
 // us a workable multi-select experience without a real address-book
 // integration. The GenZab handle doubles as the display sub-title.
 const MOCK_GENZAB_CONTACTS: GenZabContact[] = [
-  { id: 'c-1', name: 'Alex Rivera', handle: '@alexr' },
-  { id: 'c-2', name: 'Blake Chen', handle: '@blake' },
-  { id: 'c-3', name: 'Cam Patel', handle: '@cam.p' },
-  { id: 'c-4', name: 'Dana Okafor', handle: '@danao' },
-  { id: 'c-5', name: 'Eli Nakamura', handle: '@elin' },
-  { id: 'c-6', name: 'Farah Haddad', handle: '@farah' },
-  { id: 'c-7', name: 'Gabi Moreno', handle: '@gmoreno' },
-  { id: 'c-8', name: 'Harper Lindqvist', handle: '@harps' },
-  { id: 'c-9', name: 'Iris Kowalski', handle: '@iriskz' },
-  { id: 'c-10', name: 'Jordan Dubois', handle: '@jdubois' },
-  { id: 'c-11', name: 'Kai Osei', handle: '@kai_o' },
-  { id: 'c-12', name: 'Luca Bianchi', handle: '@luca_b' },
+  { id: "c-1", name: "Alex Rivera", handle: "@alexr" },
+  { id: "c-2", name: "Blake Chen", handle: "@blake" },
+  { id: "c-3", name: "Cam Patel", handle: "@cam.p" },
+  { id: "c-4", name: "Dana Okafor", handle: "@danao" },
+  { id: "c-5", name: "Eli Nakamura", handle: "@elin" },
+  { id: "c-6", name: "Farah Haddad", handle: "@farah" },
+  { id: "c-7", name: "Gabi Moreno", handle: "@gmoreno" },
+  { id: "c-8", name: "Harper Lindqvist", handle: "@harps" },
+  { id: "c-9", name: "Iris Kowalski", handle: "@iriskz" },
+  { id: "c-10", name: "Jordan Dubois", handle: "@jdubois" },
+  { id: "c-11", name: "Kai Osei", handle: "@kai_o" },
+  { id: "c-12", name: "Luca Bianchi", handle: "@luca_b" },
 ];
 
 // ─── Utility functions ────────────────────────────────────────────────────────
 
 function sortEvents(items: AppEvent[]): AppEvent[] {
-  return [...items].sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime());
+  return [...items].sort(
+    (a, b) => new Date(a.time).getTime() - new Date(b.time).getTime(),
+  );
 }
 
 function getLandingIndex(events: AppEvent[]): number {
   if (!events.length) return 0;
   const now = new Date().getTime();
-  const nextIndex = events.findIndex((event) => new Date(event.time).getTime() >= now);
+  const nextIndex = events.findIndex(
+    (event) => new Date(event.time).getTime() >= now,
+  );
   if (nextIndex !== -1) return nextIndex;
 
   let mostRecentPastIndex = 0;
@@ -157,7 +174,7 @@ function getLandingIndex(events: AppEvent[]): number {
 }
 
 function isSamePerson(a: string | undefined, b: string | undefined): boolean {
-  return (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
+  return (a || "").trim().toLowerCase() === (b || "").trim().toLowerCase();
 }
 
 function countLabel(event: AppEvent): string {
@@ -165,7 +182,7 @@ function countLabel(event: AppEvent): string {
 }
 
 function padNumber(value: number): string {
-  return String(value).padStart(2, '0');
+  return String(value).padStart(2, "0");
 }
 
 function formatDateTime(date: Date): string {
@@ -173,15 +190,15 @@ function formatDateTime(date: Date): string {
 }
 
 function formatDisplayDateTime(date: Date): string {
-  const weekday = date.toLocaleDateString('en-US', { weekday: 'long' });
-  const month = date.toLocaleDateString('en-US', { month: 'long' });
+  const weekday = date.toLocaleDateString("en-US", { weekday: "long" });
+  const month = date.toLocaleDateString("en-US", { month: "long" });
   return `${weekday} ${month} ${date.getDate()}, ${date.getFullYear()} at ${padNumber(date.getHours())}:${padNumber(date.getMinutes())}`;
 }
 
 function uniqueAttendees(names: string[]): string[] {
   const seen = new Set<string>();
   return (names || []).filter((name) => {
-    const normalized = (name || '').trim().toLowerCase();
+    const normalized = (name || "").trim().toLowerCase();
     if (!normalized || seen.has(normalized)) return false;
     seen.add(normalized);
     return true;
@@ -190,18 +207,18 @@ function uniqueAttendees(names: string[]): string[] {
 
 function ensureEventExtras(event: Partial<AppEvent>): AppEvent {
   return {
-    description: '',
-    dressCode: '',
-    bring: '',
-    photoUrl: '',
-    linkUrl: '',
+    description: "",
+    dressCode: "",
+    bring: "",
+    photoUrl: "",
+    linkUrl: "",
     ...event,
     id: event.id ?? Date.now(),
-    title: event.title ?? 'Untitled Event',
-    time: event.time ?? '',
-    location: event.location ?? 'TBD',
+    title: event.title ?? "Untitled Event",
+    time: event.time ?? "",
+    location: event.location ?? "TBD",
     attendeesNames: event.attendeesNames ?? [],
-    host: event.host ?? '',
+    host: event.host ?? "",
     chatMessages: Array.isArray(event?.chatMessages) ? event.chatMessages : [],
     coHosts: Array.isArray(event?.coHosts) ? event.coHosts : [],
   };
@@ -209,7 +226,10 @@ function ensureEventExtras(event: Partial<AppEvent>): AppEvent {
 
 // A user counts as a "host" of the event if they created it or if they've
 // been promoted via the Add-hosts flow. Hosts see Share/Edit controls.
-function isEventHost(event: AppEvent | null | undefined, name: string): boolean {
+function isEventHost(
+  event: AppEvent | null | undefined,
+  name: string,
+): boolean {
   if (!event) return false;
   if (event.creatorName && isSamePerson(event.creatorName, name)) return true;
   return (event.coHosts || []).some((coHost) => isSamePerson(coHost, name));
@@ -219,12 +239,12 @@ function isEventHost(event: AppEvent | null | undefined, name: string): boolean 
 // is stable per-event (derived from its id) so it can be copied and pasted
 // by the recipient into the app.
 function getEventShareCode(event: AppEvent | null | undefined): string {
-  if (!event) return '';
+  if (!event) return "";
   return `genzab://event/${event.id}`;
 }
 
 function getEventShareMessage(event: AppEvent | null | undefined): string {
-  if (!event) return '';
+  if (!event) return "";
   const when = event.displayTime || event.time;
   return `${event.title} — ${when} at ${event.location}\nOpen in GenZab: ${getEventShareCode(event)}`;
 }
@@ -240,44 +260,71 @@ function resolveNumericToken(token: string): number | null {
 
 function addInterval(base: Date, n: number, unit: string): Date {
   const d = new Date(base);
-  if (unit.startsWith('day')) d.setDate(d.getDate() + n);
-  else if (unit.startsWith('week')) d.setDate(d.getDate() + n * 7);
-  else if (unit.startsWith('month')) d.setMonth(d.getMonth() + n);
-  else if (unit.startsWith('year') || unit === 'yr' || unit === 'yrs') d.setFullYear(d.getFullYear() + n);
-  else if (unit.startsWith('fortnight')) d.setDate(d.getDate() + n * 14);
+  if (unit.startsWith("day")) d.setDate(d.getDate() + n);
+  else if (unit.startsWith("week")) d.setDate(d.getDate() + n * 7);
+  else if (unit.startsWith("month")) d.setMonth(d.getMonth() + n);
+  else if (unit.startsWith("year") || unit === "yr" || unit === "yrs")
+    d.setFullYear(d.getFullYear() + n);
+  else if (unit.startsWith("fortnight")) d.setDate(d.getDate() + n * 14);
   return d;
 }
 
 function parseEventDateInput(rawInput: string): ParseResult {
-  const input = (rawInput || '').trim();
-  const lowered = input.toLowerCase().replace(/,/g, ' ');
+  const input = (rawInput || "").trim();
+  const lowered = input.toLowerCase().replace(/,/g, " ");
   const now = new Date();
-  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const todayMidnight = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+  );
 
   // Lookup tables
   const monthMap: Record<string, number> = {
-    january: 0, jan: 0,
-    february: 1, feb: 1,
-    march: 2, mar: 2,
-    april: 3, apr: 3,
+    january: 0,
+    jan: 0,
+    february: 1,
+    feb: 1,
+    march: 2,
+    mar: 2,
+    april: 3,
+    apr: 3,
     may: 4,
-    june: 5, jun: 5,
-    july: 6, jul: 6,
-    august: 7, aug: 7,
-    september: 8, sept: 8, sep: 8,
-    october: 9, oct: 9,
-    november: 10, nov: 10,
-    december: 11, dec: 11,
+    june: 5,
+    jun: 5,
+    july: 6,
+    jul: 6,
+    august: 7,
+    aug: 7,
+    september: 8,
+    sept: 8,
+    sep: 8,
+    october: 9,
+    oct: 9,
+    november: 10,
+    nov: 10,
+    december: 11,
+    dec: 11,
   };
 
   const weekdayMap: Record<string, number> = {
-    sunday: 0, sun: 0,
-    monday: 1, mon: 1,
-    tuesday: 2, tue: 2, tues: 2,
-    wednesday: 3, wed: 3,
-    thursday: 4, thu: 4, thur: 4, thurs: 4,
-    friday: 5, fri: 5,
-    saturday: 6, sat: 6,
+    sunday: 0,
+    sun: 0,
+    monday: 1,
+    mon: 1,
+    tuesday: 2,
+    tue: 2,
+    tues: 2,
+    wednesday: 3,
+    wed: 3,
+    thursday: 4,
+    thu: 4,
+    thur: 4,
+    thurs: 4,
+    friday: 5,
+    fri: 5,
+    saturday: 6,
+    sat: 6,
   };
 
   // Helpers
@@ -288,7 +335,7 @@ function parseEventDateInput(rawInput: string): ParseResult {
   }
 
   function stripOrdinal(s: string): string {
-    return s.replace(/(\d+)(?:st|nd|rd|th)\b/gi, '$1');
+    return s.replace(/(\d+)(?:st|nd|rd|th)\b/gi, "$1");
   }
 
   function resolveYear(year: number | null, month: number, day: number): Date {
@@ -300,16 +347,19 @@ function parseEventDateInput(rawInput: string): ParseResult {
     return candidate;
   }
 
-  function nextWeekday(targetDay: number, mode: 'next' | 'this' | 'plain'): Date {
+  function nextWeekday(
+    targetDay: number,
+    mode: "next" | "this" | "plain",
+  ): Date {
     const d = new Date(todayMidnight);
     const currentDay = d.getDay();
     let offset: number;
 
-    if (mode === 'next') {
+    if (mode === "next") {
       offset = (targetDay - currentDay + 7) % 7;
       if (offset === 0) offset = 7;
       offset += 7;
-    } else if (mode === 'this') {
+    } else if (mode === "this") {
       offset = (targetDay - currentDay + 7) % 7;
       if (offset === 0) offset = 7;
     } else {
@@ -322,38 +372,55 @@ function parseEventDateInput(rawInput: string): ParseResult {
   }
 
   const stripped = stripOrdinal(lowered);
-  const numWord = '(\\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)';
-  const unitWord = '(day|days|week|weeks|month|months|year|years|yr|yrs|fortnight|fortnights)';
+  const numWord =
+    "(\\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)";
+  const unitWord =
+    "(day|days|week|weeks|month|months|year|years|yr|yrs|fortnight|fortnights)";
 
   let baseDate: Date | null = null;
   let dateUnderstood = true;
   let explicitTime: { hour: number; minute: number } | null = null;
 
   // 1. ISO: 2026-04-18 [T][HH:MM]
-  const isoMatch = input.match(/(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s](\d{1,2})(?::(\d{2}))?)?/);
+  const isoMatch = input.match(
+    /(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s](\d{1,2})(?::(\d{2}))?)?/,
+  );
   if (!baseDate && isoMatch) {
-    baseDate = new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+    baseDate = new Date(
+      Number(isoMatch[1]),
+      Number(isoMatch[2]) - 1,
+      Number(isoMatch[3]),
+    );
     if (isoMatch[4]) {
-      explicitTime = { hour: Number(isoMatch[4]), minute: Number(isoMatch[5] ?? 0) };
+      explicitTime = {
+        hour: Number(isoMatch[4]),
+        minute: Number(isoMatch[5] ?? 0),
+      };
     }
   }
 
   // 2. Numeric slash/dash/dot: M/D, M/D/YY, M/D/YYYY, D/M/YYYY
   if (!baseDate) {
-    const numericMatch = stripped.match(/\b(\d{1,2})[\/\-\.](\d{1,2})(?:[\/\-\.](\d{2,4}))?\b/);
+    const numericMatch = stripped.match(
+      /\b(\d{1,2})[\/\-\.](\d{1,2})(?:[\/\-\.](\d{2,4}))?\b/,
+    );
     if (numericMatch) {
       let a = Number(numericMatch[1]);
       let b = Number(numericMatch[2]);
       const rawYear = numericMatch[3] ? Number(numericMatch[3]) : null;
-      const year = rawYear !== null ? (rawYear < 100 ? 2000 + rawYear : rawYear) : null;
+      const year =
+        rawYear !== null ? (rawYear < 100 ? 2000 + rawYear : rawYear) : null;
       let month: number;
       let day: number;
       if (a > 12) {
-        day = a; month = b - 1;
+        day = a;
+        month = b - 1;
       } else if (b > 12) {
-        month = a - 1; day = b;
+        month = a - 1;
+        day = b;
       } else {
-        month = a - 1; day = b;
+        month = a - 1;
+        day = b;
       }
       if (month >= 0 && month <= 11 && day >= 1 && day <= 31) {
         baseDate = resolveYear(year, month, day);
@@ -363,20 +430,20 @@ function parseEventDateInput(rawInput: string): ParseResult {
 
   // 3. Named month: "April 18", "April 18th", "18th of April", "Saturday April 18 2026"
   if (!baseDate) {
-    const monthNames = Object.keys(monthMap).join('|');
+    const monthNames = Object.keys(monthMap).join("|");
     const namedMonthRe = new RegExp(
-      `(?:(?:${Object.keys(weekdayMap).join('|')})\\s+)?` +
-      `(?:the\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?` +
-      `(${monthNames})` +
-      `(?:\\s+(\\d{4}))?`,
-      'i'
+      `(?:(?:${Object.keys(weekdayMap).join("|")})\\s+)?` +
+        `(?:the\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?` +
+        `(${monthNames})` +
+        `(?:\\s+(\\d{4}))?`,
+      "i",
     );
     const namedMonthRe2 = new RegExp(
-      `(?:(?:${Object.keys(weekdayMap).join('|')})\\s+)?` +
-      `(${monthNames})\\s+` +
-      `(\\d{1,2})(?:st|nd|rd|th)?` +
-      `(?:\\s+(\\d{4}))?`,
-      'i'
+      `(?:(?:${Object.keys(weekdayMap).join("|")})\\s+)?` +
+        `(${monthNames})\\s+` +
+        `(\\d{1,2})(?:st|nd|rd|th)?` +
+        `(?:\\s+(\\d{4}))?`,
+      "i",
     );
 
     let m = stripped.match(namedMonthRe);
@@ -417,7 +484,7 @@ function parseEventDateInput(rawInput: string): ParseResult {
   // 5a. "in N days/weeks/months/years"
   if (!baseDate) {
     const inMatch = stripped.match(
-      new RegExp(`\\bin\\s+${numWord}\\s+${unitWord}\\b`, 'i')
+      new RegExp(`\\bin\\s+${numWord}\\s+${unitWord}\\b`, "i"),
     );
     if (inMatch) {
       const n = resolveNumericToken(inMatch[1]);
@@ -431,8 +498,8 @@ function parseEventDateInput(rawInput: string): ParseResult {
     const fromNowMatch = stripped.match(
       new RegExp(
         `\\b${numWord}\\s+${unitWord}\\s+(?:from\\s+(?:now|today|this\\s+point)|out|ahead|later|down\\s+the\\s+(?:road|line))\\b`,
-        'i'
-      )
+        "i",
+      ),
     );
     if (fromNowMatch) {
       const n = resolveNumericToken(fromNowMatch[1]);
@@ -444,7 +511,10 @@ function parseEventDateInput(rawInput: string): ParseResult {
   // 5c. "after N days/weeks/months"
   if (!baseDate) {
     const afterMatch = stripped.match(
-      new RegExp(`\\b(?:after|in\\s+about|about)\\s+${numWord}\\s+${unitWord}\\b`, 'i')
+      new RegExp(
+        `\\b(?:after|in\\s+about|about)\\s+${numWord}\\s+${unitWord}\\b`,
+        "i",
+      ),
     );
     if (afterMatch) {
       const n = resolveNumericToken(afterMatch[1]);
@@ -456,7 +526,7 @@ function parseEventDateInput(rawInput: string): ParseResult {
   // 5d. "N days/weeks/months away/out" (colloquial)
   if (!baseDate) {
     const awayMatch = stripped.match(
-      new RegExp(`\\b${numWord}\\s+${unitWord}\\s+away\\b`, 'i')
+      new RegExp(`\\b${numWord}\\s+${unitWord}\\s+away\\b`, "i"),
     );
     if (awayMatch) {
       const n = resolveNumericToken(awayMatch[1]);
@@ -468,34 +538,38 @@ function parseEventDateInput(rawInput: string): ParseResult {
   // 6. "next/this" weekday
   if (!baseDate) {
     const nextWdMatch = lowered.match(
-      /\bnext\s+(sunday|sun|monday|mon|tuesday|tue|tues|wednesday|wed|thursday|thu|thur|thurs|friday|fri|saturday|sat)\b/
+      /\bnext\s+(sunday|sun|monday|mon|tuesday|tue|tues|wednesday|wed|thursday|thu|thur|thurs|friday|fri|saturday|sat)\b/,
     );
-    if (nextWdMatch) baseDate = nextWeekday(weekdayMap[nextWdMatch[1]], 'next');
+    if (nextWdMatch) baseDate = nextWeekday(weekdayMap[nextWdMatch[1]], "next");
   }
   if (!baseDate) {
     const thisWdMatch = lowered.match(
-      /\bthis\s+(sunday|sun|monday|mon|tuesday|tue|tues|wednesday|wed|thursday|thu|thur|thurs|friday|fri|saturday|sat)\b/
+      /\bthis\s+(sunday|sun|monday|mon|tuesday|tue|tues|wednesday|wed|thursday|thu|thur|thurs|friday|fri|saturday|sat)\b/,
     );
-    if (thisWdMatch) baseDate = nextWeekday(weekdayMap[thisWdMatch[1]], 'this');
+    if (thisWdMatch) baseDate = nextWeekday(weekdayMap[thisWdMatch[1]], "this");
   }
   if (!baseDate) {
     const bareWdMatch = lowered.match(
-      /\b(sunday|sun|monday|mon|tuesday|tue|tues|wednesday|wed|thursday|thu|thur|thurs|friday|fri|saturday|sat)\b/
+      /\b(sunday|sun|monday|mon|tuesday|tue|tues|wednesday|wed|thursday|thu|thur|thurs|friday|fri|saturday|sat)\b/,
     );
-    if (bareWdMatch) baseDate = nextWeekday(weekdayMap[bareWdMatch[1]], 'plain');
+    if (bareWdMatch)
+      baseDate = nextWeekday(weekdayMap[bareWdMatch[1]], "plain");
   }
 
   // 7a. "next week/month/year"
-  if (!baseDate && /\bnext\s+week\b/.test(lowered)) baseDate = addInterval(todayMidnight, 1, 'week');
-  if (!baseDate && /\bnext\s+month\b/.test(lowered)) baseDate = addInterval(todayMidnight, 1, 'month');
-  if (!baseDate && /\bnext\s+year\b/.test(lowered)) baseDate = addInterval(todayMidnight, 1, 'year');
+  if (!baseDate && /\bnext\s+week\b/.test(lowered))
+    baseDate = addInterval(todayMidnight, 1, "week");
+  if (!baseDate && /\bnext\s+month\b/.test(lowered))
+    baseDate = addInterval(todayMidnight, 1, "month");
+  if (!baseDate && /\bnext\s+year\b/.test(lowered))
+    baseDate = addInterval(todayMidnight, 1, "year");
 
   // 7b. "this weekend" / "weekend"
   if (!baseDate && /\bthis\s+weekend\b/.test(lowered)) {
-    baseDate = nextWeekday(6, 'this');
+    baseDate = nextWeekday(6, "this");
   }
   if (!baseDate && /\bweekend\b/.test(lowered)) {
-    baseDate = nextWeekday(6, 'plain');
+    baseDate = nextWeekday(6, "plain");
   }
 
   // 8. end/beginning of month
@@ -505,7 +579,10 @@ function parseEventDateInput(rawInput: string): ParseResult {
   if (!baseDate && /\b(beginning|start)\s+of\s+next\s+month\b/.test(lowered)) {
     baseDate = new Date(now.getFullYear(), now.getMonth() + 1, 1);
   }
-  if (!baseDate && /\b(beginning|start)\s+of\s+(the\s+)?month\b/.test(lowered)) {
+  if (
+    !baseDate &&
+    /\b(beginning|start)\s+of\s+(the\s+)?month\b/.test(lowered)
+  ) {
     baseDate = new Date(now.getFullYear(), now.getMonth(), 1);
   }
 
@@ -538,22 +615,30 @@ function parseEventDateInput(rawInput: string): ParseResult {
   }
 
   if (!timeUnderstood && /\bnoon\b/.test(lowered)) {
-    hour = 12; minute = 0; timeUnderstood = true;
+    hour = 12;
+    minute = 0;
+    timeUnderstood = true;
   }
   if (!timeUnderstood && /\bmidnight\b/.test(lowered)) {
-    hour = 0; minute = 0; timeUnderstood = true;
+    hour = 0;
+    minute = 0;
+    timeUnderstood = true;
   }
 
   // AM/PM: "7pm", "7:30pm", "7 pm", "930am", "7p"
   if (!timeUnderstood) {
-    const ampmMatch = lowered.match(/\b(\d{1,2})(?::?(\d{2}))?\s*(am|pm|a|p)\b/);
+    const ampmMatch = lowered.match(
+      /\b(\d{1,2})(?::?(\d{2}))?\s*(am|pm|a|p)\b/,
+    );
     if (ampmMatch) {
       let h = Number(ampmMatch[1]);
       const m = Number(ampmMatch[2] ?? 0);
-      const meridiem = ampmMatch[3].startsWith('p') ? 'pm' : 'am';
-      if (meridiem === 'pm' && h < 12) h += 12;
-      if (meridiem === 'am' && h === 12) h = 0;
-      hour = h; minute = m; timeUnderstood = true;
+      const meridiem = ampmMatch[3].startsWith("p") ? "pm" : "am";
+      if (meridiem === "pm" && h < 12) h += 12;
+      if (meridiem === "am" && h === 12) h = 0;
+      hour = h;
+      minute = m;
+      timeUnderstood = true;
     }
   }
 
@@ -579,15 +664,43 @@ function parseEventDateInput(rawInput: string): ParseResult {
 
   // Fuzzy time-of-day words
   if (!timeUnderstood) {
-    if (/\bearly\s+morning\b/.test(lowered))  { hour = 7;  minute = 0; timeUnderstood = true; }
-    else if (/\bmorning\b/.test(lowered))      { hour = 10; minute = 0; timeUnderstood = true; }
-    else if (/\blunch\b/.test(lowered))        { hour = 12; minute = 0; timeUnderstood = true; }
-    else if (/\bafternoon\b/.test(lowered))    { hour = 15; minute = 0; timeUnderstood = true; }
-    else if (/\bhappy\s+hour\b/.test(lowered)) { hour = 17; minute = 0; timeUnderstood = true; }
-    else if (/\bevening\b/.test(lowered))      { hour = 18; minute = 0; timeUnderstood = true; }
-    else if (/\bdinner\b/.test(lowered))       { hour = 19; minute = 0; timeUnderstood = true; }
-    else if (/\blate\s+night\b/.test(lowered)) { hour = 22; minute = 0; timeUnderstood = true; }
-    else if (/\bnight\b/.test(lowered))        { hour = 20; minute = 0; timeUnderstood = true; }
+    if (/\bearly\s+morning\b/.test(lowered)) {
+      hour = 7;
+      minute = 0;
+      timeUnderstood = true;
+    } else if (/\bmorning\b/.test(lowered)) {
+      hour = 10;
+      minute = 0;
+      timeUnderstood = true;
+    } else if (/\blunch\b/.test(lowered)) {
+      hour = 12;
+      minute = 0;
+      timeUnderstood = true;
+    } else if (/\bafternoon\b/.test(lowered)) {
+      hour = 15;
+      minute = 0;
+      timeUnderstood = true;
+    } else if (/\bhappy\s+hour\b/.test(lowered)) {
+      hour = 17;
+      minute = 0;
+      timeUnderstood = true;
+    } else if (/\bevening\b/.test(lowered)) {
+      hour = 18;
+      minute = 0;
+      timeUnderstood = true;
+    } else if (/\bdinner\b/.test(lowered)) {
+      hour = 19;
+      minute = 0;
+      timeUnderstood = true;
+    } else if (/\blate\s+night\b/.test(lowered)) {
+      hour = 22;
+      minute = 0;
+      timeUnderstood = true;
+    } else if (/\bnight\b/.test(lowered)) {
+      hour = 20;
+      minute = 0;
+      timeUnderstood = true;
+    }
   }
 
   // ── Assemble ────────────────────────────────────────────────────────────────
@@ -617,128 +730,142 @@ function seedEvents(): AppEvent[] {
   return sortEvents([
     {
       id: 1,
-      title: 'Party at Yann & Agatha\u2019s',
-      time: '2026-09-26 18:00',
-      location: '45 9e Avenue',
-      attendeesNames: ['Yann', 'Agatha', 'Sam', 'Leah'],
-      description: 'Casual evening with food, music, and a few backyard games.',
-      dressCode: 'Casual',
-      bring: 'A drink or snack to share',
-      host: 'Yann & Agatha',
-      photoUrl: 'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=1200&q=80',
-      linkUrl: 'https://example.com/party-details',
+      title: "Party at Yann & Agatha\u2019s",
+      time: "2026-09-26 18:00",
+      location: "45 9e Avenue",
+      attendeesNames: ["Yann", "Agatha", "Sam", "Leah"],
+      description: "Casual evening with food, music, and a few backyard games.",
+      dressCode: "Casual",
+      bring: "A drink or snack to share",
+      host: "Yann & Agatha",
+      photoUrl:
+        "https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=1200&q=80",
+      linkUrl: "https://example.com/party-details",
       chatMessages: [],
     },
     {
       id: 2,
-      title: 'Graduation Ceremony',
-      time: '2026-05-31 17:00',
-      location: 'McGill University',
-      attendeesNames: ['Yann', 'Agatha', 'Mom', 'Dad', 'Sarah'],
-      description: 'Ceremony followed by family photos and dinner afterwards.',
-      dressCode: 'Smart casual',
-      bring: 'Tickets and camera',
-      host: 'McGill',
-      photoUrl: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=80',
-      linkUrl: 'https://example.com/graduation',
+      title: "Graduation Ceremony",
+      time: "2026-05-31 17:00",
+      location: "McGill University",
+      attendeesNames: ["Yann", "Agatha", "Mom", "Dad", "Sarah"],
+      description: "Ceremony followed by family photos and dinner afterwards.",
+      dressCode: "Smart casual",
+      bring: "Tickets and camera",
+      host: "McGill",
+      photoUrl:
+        "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=80",
+      linkUrl: "https://example.com/graduation",
       chatMessages: [],
     },
     {
       id: 3,
-      title: 'Football Tournament',
-      time: '2026-07-26 12:00',
-      location: 'Local Field',
-      attendeesNames: ['Yann', 'Mike', 'Chris'],
-      description: 'Fundraising tournament with games, snacks, and prizes.',
-      dressCode: 'Athletic wear',
-      bring: 'Water bottle and cleats',
-      host: 'Yann',
-      photoUrl: 'https://images.unsplash.com/photo-1508098682722-e99c643e7485?auto=format&fit=crop&w=1200&q=80',
-      linkUrl: 'https://example.com/football-tournament',
+      title: "Football Tournament",
+      time: "2026-07-26 12:00",
+      location: "Local Field",
+      attendeesNames: ["Yann", "Mike", "Chris"],
+      description: "Fundraising tournament with games, snacks, and prizes.",
+      dressCode: "Athletic wear",
+      bring: "Water bottle and cleats",
+      host: "Yann",
+      photoUrl:
+        "https://images.unsplash.com/photo-1508098682722-e99c643e7485?auto=format&fit=crop&w=1200&q=80",
+      linkUrl: "https://example.com/football-tournament",
       chatMessages: [],
     },
     {
       id: 4,
-      title: 'Yanna and Mac Wedding',
-      time: '2026-08-15 15:00',
-      location: 'Mock Venue',
-      attendeesNames: ['Yann', 'Agatha', 'Alex'],
-      description: 'Wedding ceremony followed by cocktails, dinner, and dancing.',
-      dressCode: 'Formal',
-      bring: 'Your best dance moves',
-      host: 'Yanna and Mac',
-      photoUrl: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1200&q=80',
-      linkUrl: 'https://example.com/yanna-mac-wedding',
+      title: "Yanna and Mac Wedding",
+      time: "2026-08-15 15:00",
+      location: "Mock Venue",
+      attendeesNames: ["Yann", "Agatha", "Alex"],
+      description:
+        "Wedding ceremony followed by cocktails, dinner, and dancing.",
+      dressCode: "Formal",
+      bring: "Your best dance moves",
+      host: "Yanna and Mac",
+      photoUrl:
+        "https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1200&q=80",
+      linkUrl: "https://example.com/yanna-mac-wedding",
       chatMessages: [],
     },
     {
       id: 5,
-      title: 'Dedrick Golf Tournament',
-      time: '2026-08-13 10:00',
-      location: 'Mock Golf Club',
-      attendeesNames: ['Yann', 'Dedrick', 'Chris'],
-      description: 'A full day of golf, laughs, and a relaxed post-round hangout.',
-      dressCode: 'Golf casual',
-      bring: 'Clubs and sunscreen',
-      host: 'Dedrick',
-      photoUrl: 'https://images.unsplash.com/photo-1535131749006-b7f58c99034b?auto=format&fit=crop&w=1200&q=80',
-      linkUrl: 'https://example.com/dedrick-golf',
+      title: "Dedrick Golf Tournament",
+      time: "2026-08-13 10:00",
+      location: "Mock Golf Club",
+      attendeesNames: ["Yann", "Dedrick", "Chris"],
+      description:
+        "A full day of golf, laughs, and a relaxed post-round hangout.",
+      dressCode: "Golf casual",
+      bring: "Clubs and sunscreen",
+      host: "Dedrick",
+      photoUrl:
+        "https://images.unsplash.com/photo-1535131749006-b7f58c99034b?auto=format&fit=crop&w=1200&q=80",
+      linkUrl: "https://example.com/dedrick-golf",
       chatMessages: [],
     },
     {
       id: 6,
-      title: 'Loic and Sandrine Wedding',
-      time: '2026-11-14 16:00',
-      location: 'Mock Reception Hall',
-      attendeesNames: ['Yann', 'Agatha', 'Leah'],
-      description: 'Ceremony and reception celebrating Loic and Sandrine.',
-      dressCode: 'Formal',
-      bring: 'A warm layer for the evening',
-      host: 'Loic and Sandrine',
-      photoUrl: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80',
-      linkUrl: 'https://example.com/loic-sandrine-wedding',
+      title: "Loic and Sandrine Wedding",
+      time: "2026-11-14 16:00",
+      location: "Mock Reception Hall",
+      attendeesNames: ["Yann", "Agatha", "Leah"],
+      description: "Ceremony and reception celebrating Loic and Sandrine.",
+      dressCode: "Formal",
+      bring: "A warm layer for the evening",
+      host: "Loic and Sandrine",
+      photoUrl:
+        "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80",
+      linkUrl: "https://example.com/loic-sandrine-wedding",
       chatMessages: [],
     },
     {
       id: 7,
       title: "Queen's Flag Football Tournament",
-      time: '2025-07-16 11:00',
+      time: "2025-07-16 11:00",
       location: "Queen's University",
-      attendeesNames: ['Yann', 'Mike', 'Sarah'],
-      description: 'A competitive and fun alumni-style flag football tournament.',
-      dressCode: 'Athletic wear',
-      bring: 'Cleats and water bottle',
+      attendeesNames: ["Yann", "Mike", "Sarah"],
+      description:
+        "A competitive and fun alumni-style flag football tournament.",
+      dressCode: "Athletic wear",
+      bring: "Cleats and water bottle",
       host: "Queen's",
-      photoUrl: 'https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=1200&q=80',
-      linkUrl: 'https://example.com/queens-flag-football',
+      photoUrl:
+        "https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=1200&q=80",
+      linkUrl: "https://example.com/queens-flag-football",
       chatMessages: [],
     },
     {
       id: 8,
-      title: 'Loic surprise birthday party',
-      time: '2026-04-17 19:00',
-      location: 'Mock Private Venue',
-      attendeesNames: ['Yann', 'Sandrine', 'Leah'],
-      description: 'A surprise evening celebration with drinks, food, and friends.',
-      dressCode: 'Casual',
-      bring: 'Keep the surprise secret',
-      host: 'Sandrine',
-      photoUrl: 'https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?auto=format&fit=crop&w=1200&q=80',
-      linkUrl: 'https://example.com/loic-surprise-party',
+      title: "Loic surprise birthday party",
+      time: "2026-04-17 19:00",
+      lot
+      attendeesNames: ["Yann", "Sandrine", "Leah"],
+      description:
+        "A surprise evening celebration with drinks, food, and friends.",
+      dressCode: "Casual",
+      bring: "Keep the surprise secret",
+      host: "Sandrine",
+      photoUrl:
+        "https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?auto=format&fit=crop&w=1200&q=80",
+      linkUrl: "https://example.com/loic-surprise-party",
       chatMessages: [],
     },
     {
       id: 9,
-      title: 'Switch Mentality Mixer',
-      time: '2026-04-17 18:30',
-      location: '130 Downes',
-      attendeesNames: ['Yann', 'Jared', 'Maya'],
-      description: 'An energetic evening mixer focused on conversation, networking, and a fresh mindset.',
-      dressCode: 'Smart casual',
-      bring: 'A good vibe and your phone',
-      host: 'Switch Mentality',
-      photoUrl: 'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=1200&q=80',
-      linkUrl: 'https://example.com/switch-mentality-mixer',
+      title: "Switch Mentality Mixer",
+      time: "2026-04-17 18:30",
+      location: "130 Downes",
+      attendeesNames: ["Yann", "Jared", "Maya"],
+      description:
+        "An energetic evening mixer focused on conversation, networking, and a fresh mindset.",
+      dressCode: "Smart casual",
+      bring: "A good vibe and your phone",
+      host: "Switch Mentality",
+      photoUrl:
+        "https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=1200&q=80",
+      linkUrl: "https://example.com/switch-mentality-mixer",
       chatMessages: [],
     },
   ]);
@@ -752,7 +879,7 @@ function EventMedia({ event }: { event: AppEvent }) {
     try {
       await Linking.openURL(event.linkUrl);
     } catch (err) {
-      console.warn('Could not open link', err);
+      console.warn("Could not open link", err);
     }
   };
 
@@ -761,7 +888,11 @@ function EventMedia({ event }: { event: AppEvent }) {
   return (
     <View style={styles.mediaBlock}>
       {event?.photoUrl ? (
-        <Image source={{ uri: event.photoUrl }} style={styles.eventImage} resizeMode="cover" />
+        <Image
+          source={{ uri: event.photoUrl }}
+          style={styles.eventImage}
+          resizeMode="cover"
+        />
       ) : null}
       {event?.linkUrl ? (
         <TouchableOpacity style={styles.linkButton} onPress={handleOpenLink}>
@@ -841,7 +972,7 @@ function EventWall({ event }: { event: AppEvent | null }) {
       } catch (err) {
         if (cancelled) return;
         // eslint-disable-next-line no-console
-        console.warn('EventWall listEventMessages failed:', err);
+        console.warn("EventWall listEventMessages failed:", err);
       }
     };
     // Initial fetch + light polling so chatroom posts (made in the
@@ -871,10 +1002,14 @@ function EventWall({ event }: { event: AppEvent | null }) {
               <Text style={styles.eventWallText}>{message.text}</Text>
             ) : null}
             {message.photoUrl ? (
-              <Text style={styles.eventWallAttachment}>📷 {message.photoUrl}</Text>
+              <Text style={styles.eventWallAttachment}>
+                📷 {message.photoUrl}
+              </Text>
             ) : null}
             {message.fileUrl ? (
-              <Text style={styles.eventWallAttachment}>📎 {message.fileUrl}</Text>
+              <Text style={styles.eventWallAttachment}>
+                📎 {message.fileUrl}
+              </Text>
             ) : null}
             <Text style={styles.eventWallTimestamp}>{message.createdAt}</Text>
           </View>
@@ -901,10 +1036,14 @@ function AttendBadge({
   size?: number;
   compact?: boolean;
 }) {
-  const alreadyGoing = !!event?.attendeesNames?.some((name) => isSamePerson(name, participantName));
+  const alreadyGoing = !!event?.attendeesNames?.some((name) =>
+    isSamePerson(name, participantName),
+  );
   const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const unlockTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const interactionState = useRef<'idle' | 'holding' | 'confirmed' | 'locked'>('idle');
+  const interactionState = useRef<"idle" | "holding" | "confirmed" | "locked">(
+    "idle",
+  );
   const [holdStarted, setHoldStarted] = useState(false);
 
   const holdProgress = useSharedValue(0);
@@ -918,13 +1057,20 @@ function AttendBadge({
     badgeScale.value = 1;
     glowOpacity.value = 0;
     setHoldStarted(false);
-    interactionState.current = 'idle';
+    interactionState.current = "idle";
 
     return () => {
       if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
       if (unlockTimerRef.current) clearTimeout(unlockTimerRef.current);
     };
-  }, [event?.id, alreadyGoing, confirmedRingScale, holdProgress, badgeScale, glowOpacity]);
+  }, [
+    event?.id,
+    alreadyGoing,
+    confirmedRingScale,
+    holdProgress,
+    badgeScale,
+    glowOpacity,
+  ]);
 
   const confirmAttendance = async () => {
     if (!event || alreadyGoing) return;
@@ -932,7 +1078,7 @@ function AttendBadge({
     await onConfirmAttendance?.(event);
     onBlinkCard?.();
 
-    interactionState.current = 'locked';
+    interactionState.current = "locked";
     setHoldStarted(false);
     holdProgress.value = 0;
 
@@ -940,7 +1086,7 @@ function AttendBadge({
     badgeScale.value = withSequence(
       withTiming(1.08, { duration: 120 }),
       withTiming(0.97, { duration: 110 }),
-      withSpring(1, { damping: 10, stiffness: 240 })
+      withSpring(1, { damping: 10, stiffness: 240 }),
     );
 
     confirmedRingScale.value = 0.8;
@@ -952,22 +1098,22 @@ function AttendBadge({
     try {
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (err) {
-      console.warn('Haptics unavailable', err);
+      console.warn("Haptics unavailable", err);
     }
   };
 
   const startHold = () => {
     if (!event || alreadyGoing) return;
-    if (interactionState.current !== 'idle') return;
+    if (interactionState.current !== "idle") return;
 
-    interactionState.current = 'holding';
+    interactionState.current = "holding";
     setHoldStarted(true);
 
     holdProgress.value = 0;
     holdProgress.value = withTiming(1, { duration: HOLD_DURATION_MS + 120 });
 
     holdTimerRef.current = setTimeout(() => {
-      interactionState.current = 'confirmed';
+      interactionState.current = "confirmed";
       confirmAttendance();
     }, HOLD_DURATION_MS);
   };
@@ -978,19 +1124,22 @@ function AttendBadge({
       holdTimerRef.current = null;
     }
 
-    if (interactionState.current === 'holding') {
+    if (interactionState.current === "holding") {
       holdProgress.value = withTiming(0, { duration: 280 });
       setHoldStarted(false);
-      interactionState.current = 'idle';
+      interactionState.current = "idle";
       return;
     }
 
-    if (interactionState.current === 'locked' || interactionState.current === 'confirmed') {
+    if (
+      interactionState.current === "locked" ||
+      interactionState.current === "confirmed"
+    ) {
       setHoldStarted(false);
       holdProgress.value = 0;
       if (unlockTimerRef.current) clearTimeout(unlockTimerRef.current);
       unlockTimerRef.current = setTimeout(() => {
-        interactionState.current = 'idle';
+        interactionState.current = "idle";
         unlockTimerRef.current = null;
       }, UNLOCK_DELAY_MS);
     }
@@ -1002,7 +1151,7 @@ function AttendBadge({
 
   const outlineStyle = useAnimatedStyle(() => ({
     borderColor: alreadyGoing
-      ? 'rgba(147, 197, 253, 0.95)'
+      ? "rgba(147, 197, 253, 0.95)"
       : `rgba(147, 197, 253, ${0.22 + holdProgress.value * 0.73})`,
     borderWidth: 2 + holdProgress.value * 1.5,
     transform: [{ scale: confirmedRingScale.value }],
@@ -1028,24 +1177,43 @@ function AttendBadge({
     >
       <Animated.View
         pointerEvents="none"
-        style={[styles.attendeeGlow, { width: size, height: size, borderRadius: size / 2 }, glowStyle]}
+        style={[
+          styles.attendeeGlow,
+          { width: size, height: size, borderRadius: size / 2 },
+          glowStyle,
+        ]}
       />
       <Animated.View
         pointerEvents="none"
-        style={[styles.attendeeOutline, { width: size, height: size, borderRadius: size / 2 }, outlineStyle]}
+        style={[
+          styles.attendeeOutline,
+          { width: size, height: size, borderRadius: size / 2 },
+          outlineStyle,
+        ]}
       />
       <Pressable
-        style={[styles.attendeeBadgeContent, { width: size - 8, height: size - 8, borderRadius: (size - 8) / 2 }]}
+        style={[
+          styles.attendeeBadgeContent,
+          { width: size - 8, height: size - 8, borderRadius: (size - 8) / 2 },
+        ]}
         onPress={onOpenNames}
         onPressIn={startHold}
         onPressOut={endHold}
       >
-        <Text style={[styles.attendeeCountNumber, compact && styles.attendeeCountNumberCompact]}>
+        <Text
+          style={[
+            styles.attendeeCountNumber,
+            compact && styles.attendeeCountNumberCompact,
+          ]}
+        >
           {countLabel(event)}
         </Text>
       </Pressable>
       {!compact && !alreadyGoing && holdStarted ? (
-        <Animated.View pointerEvents="none" style={[styles.holdBadgeHintWrap, holdBadgeHintStyle]}>
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.holdBadgeHintWrap, holdBadgeHintStyle]}
+        >
           <Text style={styles.holdBadgeHint}>Hold</Text>
         </Animated.View>
       ) : null}
@@ -1064,27 +1232,27 @@ function mapBackendEventToAppEvent(event: any): AppEvent {
     // the existing UI code expects a number for sorting, keys, etc.
     id: Math.abs(
       String(event.id)
-        .split('')
-        .reduce((acc: number, char: string) => acc + char.charCodeAt(0), 0)
+        .split("")
+        .reduce((acc: number, char: string) => acc + char.charCodeAt(0), 0),
     ),
     // Original backend id, preserved so joinEvent / leaveEvent can target
     // the real DB row (joinEvent expects a string event id).
     backendId: String(event.id),
     title: event.title,
-    time: String(event.time).slice(0, 16).replace('T', ' '),
+    time: String(event.time).slice(0, 16).replace("T", " "),
     displayTime: formatDisplayDateTime(new Date(event.time)),
-    location: event.location || 'TBD',
+    location: event.location || "TBD",
     attendeesNames:
       event.event_attendees
         ?.map((row: any) => row.profiles?.display_name)
         .filter(Boolean) ?? [],
-    description: event.description || '',
-    dressCode: event.dress_code || '',
-    bring: event.bring || '',
-    host: event.host_name || '',
-    creatorName: event.host_name || '',
-    photoUrl: event.photo_url || '',
-    linkUrl: event.link_url || '',
+    description: event.description || "",
+    dressCode: event.dress_code || "",
+    bring: event.bring || "",
+    host: event.host_name || "",
+    creatorName: event.host_name || "",
+    photoUrl: event.photo_url || "",
+    linkUrl: event.link_url || "",
     chatMessages: [],
   });
 }
@@ -1092,10 +1260,14 @@ function mapBackendEventToAppEvent(event: any): AppEvent {
 // ─── App root ─────────────────────────────────────────────────────────────────
 
 export default function App() {
-  const [screen, setScreen] = useState<'entry' | 'loading' | 'home' | 'create' | 'list'>('entry');
-  const [participantName, setParticipantName] = useState('');
-  const [roomCode, setRoomCode] = useState('');
-  const [events, setEvents] = useState<AppEvent[]>(seedEvents().map((event) => ensureEventExtras(event)));
+  const [screen, setScreen] = useState<
+    "entry" | "loading" | "home" | "create" | "list"
+  >("entry");
+  const [participantName, setParticipantName] = useState("");
+  const [roomCode, setRoomCode] = useState("");
+  const [events, setEvents] = useState<AppEvent[]>(
+    seedEvents().map((event) => ensureEventExtras(event)),
+  );
   // Logged-in user returned from loginWithCode. Holds at minimum an `id`
   // (the backend profile id) — needed when calling joinEvent / similar
   // backend mutations that require the caller's identity.
@@ -1104,40 +1276,40 @@ export default function App() {
   const handleJoin = async () => {
     if (!participantName.trim() || !roomCode.trim()) return;
     try {
-      setScreen('loading');
+      setScreen("loading");
       const loginResult = await loginWithCode(participantName, roomCode);
-      console.log('Logged in:', loginResult);
+      console.log("Logged in:", loginResult);
       // Persist the logged-in profile so attendance / join / create calls
       // have an id. login_with_code is an RPC that returns whatever the
       // SQL function returns — we accept several shapes so the UI keeps
       // working if the function evolves.
       const r: any = loginResult;
       const resolvedId =
-        typeof r === 'string'
+        typeof r === "string"
           ? r
           : Array.isArray(r)
-          ? r[0]?.id ?? r[0]?.user_id ?? null
-          : r?.id ?? r?.user?.id ?? r?.profile?.id ?? r?.user_id ?? null;
+            ? (r[0]?.id ?? r[0]?.user_id ?? null)
+            : (r?.id ?? r?.user?.id ?? r?.profile?.id ?? r?.user_id ?? null);
       if (resolvedId) {
         setCurrentUser({ id: String(resolvedId) });
       } else {
-        console.warn('Could not resolve user id from loginResult:', r);
+        console.warn("Could not resolve user id from loginResult:", r);
       }
       const backendEvents = await listAlphaEvents();
-      console.log('Alpha events:', backendEvents);
+      console.log("Alpha events:", backendEvents);
       const mappedEvents = backendEvents.map(mapBackendEventToAppEvent);
       setEvents(sortEvents(mappedEvents));
-      setScreen('home');
+      setScreen("home");
     } catch (err) {
-      console.error('Login failed', err);
-      setScreen('entry');
+      console.error("Login failed", err);
+      setScreen("entry");
     }
   };
 
   const addEvent = async (event: AppEvent) => {
     // Optimistic local insert so the UI feels instant.
     setEvents((prev) => sortEvents([...prev, ensureEventExtras(event)]));
-    setScreen('home');
+    setScreen("home");
 
     // Persist the new event to Supabase. Without this, the row never
     // hits the DB and the event vanishes on next sign-in (which is what
@@ -1147,9 +1319,10 @@ export default function App() {
     try {
       // The local `event.time` is "YYYY-MM-DD HH:mm". Supabase wants ISO
       // 8601 (with a 'T'), so we hand it back here.
-      const isoTime = event.time && event.time.includes(' ')
-        ? event.time.replace(' ', 'T')
-        : event.time;
+      const isoTime =
+        event.time && event.time.includes(" ")
+          ? event.time.replace(" ", "T")
+          : event.time;
       const created = await createAlphaEvent({
         title: event.title,
         time: isoTime,
@@ -1162,19 +1335,23 @@ export default function App() {
         photo_url: event.photoUrl,
         link_url: event.linkUrl,
       });
-      console.log('Event created on backend:', created);
+      console.log("Event created on backend:", created);
 
       // Pull fresh truth from the DB so the new event has its real id and
       // any RLS-derived fields the UI might rely on later.
       await refreshEvents();
     } catch (err) {
-      console.error('createAlphaEvent failed', err);
+      console.error("createAlphaEvent failed", err);
     }
   };
 
   const updateEvent = (updatedEvent: AppEvent) => {
     setEvents((prev) =>
-      sortEvents(prev.map((e) => (e.id === updatedEvent.id ? ensureEventExtras(updatedEvent) : e)))
+      sortEvents(
+        prev.map((e) =>
+          e.id === updatedEvent.id ? ensureEventExtras(updatedEvent) : e,
+        ),
+      ),
     );
   };
 
@@ -1187,7 +1364,7 @@ export default function App() {
       const backendEvents = await listAlphaEvents();
       setEvents(sortEvents(backendEvents.map(mapBackendEventToAppEvent)));
     } catch (err) {
-      console.error('refreshEvents failed', err);
+      console.error("refreshEvents failed", err);
     }
   };
 
@@ -1198,22 +1375,22 @@ export default function App() {
   useEffect(() => {
     if (!currentUser?.id) return;
     const channel = supabase
-      .channel('event-attendees-realtime')
+      .channel("event-attendees-realtime")
       .on(
-        'postgres_changes',
+        "postgres_changes",
         {
-          event: '*',
-          schema: 'public',
-          table: 'event_attendees',
+          event: "*",
+          schema: "public",
+          table: "event_attendees",
         },
         async () => {
           try {
             const freshEvents = await listAlphaEvents();
             setEvents(sortEvents(freshEvents.map(mapBackendEventToAppEvent)));
           } catch (err) {
-            console.warn('Realtime attendance refresh failed:', err);
+            console.warn("Realtime attendance refresh failed:", err);
           }
-        }
+        },
       )
       .subscribe();
     return () => {
@@ -1234,19 +1411,19 @@ export default function App() {
       try {
         await deleteAlphaEvent(target.backendId);
       } catch (err) {
-        console.error('deleteAlphaEvent failed', err);
+        console.error("deleteAlphaEvent failed", err);
       }
       // Pull fresh truth from the DB so we drop any cached stale rows.
       refreshEvents();
     }
   };
 
-  const displayParticipantName = participantName.trim() || 'You';
+  const displayParticipantName = participantName.trim() || "You";
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>
-        {screen === 'entry' ? (
+        {screen === "entry" ? (
           <EntryScreen
             name={participantName}
             setName={setParticipantName}
@@ -1254,23 +1431,23 @@ export default function App() {
             setCode={setRoomCode}
             onJoin={handleJoin}
           />
-        ) : screen === 'loading' ? (
+        ) : screen === "loading" ? (
           <LoadingScreen />
-        ) : screen === 'home' ? (
+        ) : screen === "home" ? (
           <HomeFeed
             events={events}
             participantName={displayParticipantName}
             currentUserId={currentUser?.id ?? null}
-            goToCreate={() => setScreen('create')}
-            goToList={() => setScreen('list')}
+            goToCreate={() => setScreen("create")}
+            goToList={() => setScreen("list")}
             onUpdate={updateEvent}
             onRemove={removeFromView}
             onRefresh={refreshEvents}
           />
-        ) : screen === 'create' ? (
+        ) : screen === "create" ? (
           <CreateEvent
             onCreate={addEvent}
-            goBack={() => setScreen('home')}
+            goBack={() => setScreen("home")}
             participantName={displayParticipantName}
           />
         ) : (
@@ -1278,8 +1455,8 @@ export default function App() {
             events={events}
             participantName={displayParticipantName}
             currentUserId={currentUser?.id ?? null}
-            goBack={() => setScreen('home')}
-            goHomeToUpcoming={() => setScreen('home')}
+            goBack={() => setScreen("home")}
+            goHomeToUpcoming={() => setScreen("home")}
             onRemove={removeFromView}
             onUpdate={updateEvent}
             onRefresh={refreshEvents}
@@ -1308,7 +1485,9 @@ function EntryScreen({
   return (
     <View style={styles.container}>
       <Text style={styles.entryTitle}>Welcome to GenZab!</Text>
-      <Text style={styles.entrySubtitle}>Someone wants to spend time with you.</Text>
+      <Text style={styles.entrySubtitle}>
+        Someone wants to spend time with you.
+      </Text>
       <TextInput
         style={styles.input}
         placeholder="Name"
@@ -1383,12 +1562,12 @@ function HomeFeed({
     pulseScale.value = withRepeat(
       withTiming(1.035, { duration: 1700, easing: Easing.inOut(Easing.sin) }),
       -1,
-      true
+      true,
     );
     pulseGlow.value = withRepeat(
       withTiming(0.48, { duration: 1700, easing: Easing.inOut(Easing.sin) }),
       -1,
-      true
+      true,
     );
   }, [pulseScale, pulseGlow]);
 
@@ -1408,26 +1587,42 @@ function HomeFeed({
     setAttendanceAnimating(false);
     setNamesModalOpen(false);
     setIsTransitioning(false);
-  }, [index, participantName, enterTranslateY, enterScale, forwardX, backwardPreviewX, badgeOpacity, expandProgress, cardFlashOpacity]);
+  }, [
+    index,
+    participantName,
+    enterTranslateY,
+    enterScale,
+    forwardX,
+    backwardPreviewX,
+    badgeOpacity,
+    expandProgress,
+    cardFlashOpacity,
+  ]);
 
   useEffect(() => {
     expandProgress.value = withTiming(expanded ? 1 : 0, { duration: 220 });
   }, [expanded, expandProgress]);
 
-  const safeIndex = events.length === 0 ? 0 : Math.min(index, Math.max(events.length - 1, 0));
+  const safeIndex =
+    events.length === 0 ? 0 : Math.min(index, Math.max(events.length - 1, 0));
   const currentEvent = events[safeIndex];
-  const nextEvent = safeIndex < events.length - 1 ? events[safeIndex + 1] : null;
+  const nextEvent =
+    safeIndex < events.length - 1 ? events[safeIndex + 1] : null;
   const prevEvent = safeIndex > 0 ? events[safeIndex - 1] : null;
-  const attendanceConfirmed = !!currentEvent?.attendeesNames?.some((name) => isSamePerson(name, participantName));
-  const currentUserOwnsEvent = !!currentEvent?.creatorName && isSamePerson(currentEvent.creatorName, participantName);
+  const attendanceConfirmed = !!currentEvent?.attendeesNames?.some((name) =>
+    isSamePerson(name, participantName),
+  );
+  const currentUserOwnsEvent =
+    !!currentEvent?.creatorName &&
+    isSamePerson(currentEvent.creatorName, participantName);
 
   const swipeGestureThreshold = 70;
   const swipeVelocityThreshold = 700;
 
-  const finishSwipeTransition = (direction: 'next' | 'prev') => {
+  const finishSwipeTransition = (direction: "next" | "prev") => {
     setIndex((prev) => {
-      if (direction === 'next') return Math.min(prev + 1, events.length - 1);
-      if (direction === 'prev') return Math.max(prev - 1, 0);
+      if (direction === "next") return Math.min(prev + 1, events.length - 1);
+      if (direction === "prev") return Math.max(prev - 1, 0);
       return prev;
     });
   };
@@ -1436,9 +1631,13 @@ function HomeFeed({
     if (!nextEvent || isTransitioning) return;
     setIsTransitioning(true);
     badgeOpacity.value = withTiming(0, { duration: 140 });
-    forwardX.value = withTiming(-width * 1.05, { duration: 320 }, (finished) => {
-      if (finished) runOnJS(finishSwipeTransition)('next');
-    });
+    forwardX.value = withTiming(
+      -width * 1.05,
+      { duration: 320 },
+      (finished) => {
+        if (finished) runOnJS(finishSwipeTransition)("next");
+      },
+    );
   };
 
   const animateToPrev = () => {
@@ -1447,18 +1646,18 @@ function HomeFeed({
     badgeOpacity.value = withTiming(0, { duration: 140 });
     backwardPreviewX.value = -width;
     backwardPreviewX.value = withTiming(0, { duration: 320 }, (finished) => {
-      if (finished) runOnJS(finishSwipeTransition)('prev');
+      if (finished) runOnJS(finishSwipeTransition)("prev");
     });
   };
 
-  const collapseThenSwipe = (direction: 'next' | 'prev') => {
+  const collapseThenSwipe = (direction: "next" | "prev") => {
     if (isTransitioning) return;
     setExpanded(false);
     badgeOpacity.value = withTiming(0, { duration: 120 });
     setTimeout(() => {
-      if (direction === 'next' && nextEvent) {
+      if (direction === "next" && nextEvent) {
         animateToNext();
-      } else if (direction === 'prev' && prevEvent) {
+      } else if (direction === "prev" && prevEvent) {
         animateToPrev();
       } else {
         badgeOpacity.value = withTiming(1, { duration: 180 });
@@ -1472,7 +1671,7 @@ function HomeFeed({
     scale.value = withSequence(
       withTiming(1.015, { duration: 110 }),
       withTiming(0.992, { duration: 120 }),
-      withTiming(1, { duration: 150 })
+      withTiming(1, { duration: 150 }),
     );
   };
 
@@ -1481,7 +1680,7 @@ function HomeFeed({
       withTiming(0.92, { duration: 90 }),
       withTiming(0.08, { duration: 110 }),
       withTiming(0.82, { duration: 95 }),
-      withTiming(0, { duration: 150 })
+      withTiming(0, { duration: 150 }),
     );
   };
 
@@ -1506,17 +1705,24 @@ function HomeFeed({
 
   const resetSwipe = () => {
     forwardX.value = withSpring(0, { damping: 20, stiffness: 220 });
-    backwardPreviewX.value = withSpring(-width, { damping: 20, stiffness: 220 });
+    backwardPreviewX.value = withSpring(-width, {
+      damping: 20,
+      stiffness: 220,
+    });
   };
 
   const onGestureEnd = (event: any) => {
     const { translationX, velocityX } = event.nativeEvent;
-    const wantsNext = translationX < -swipeGestureThreshold || velocityX < -swipeVelocityThreshold;
-    const wantsPrev = translationX > swipeGestureThreshold || velocityX > swipeVelocityThreshold;
+    const wantsNext =
+      translationX < -swipeGestureThreshold ||
+      velocityX < -swipeVelocityThreshold;
+    const wantsPrev =
+      translationX > swipeGestureThreshold ||
+      velocityX > swipeVelocityThreshold;
 
     if (expanded) {
-      if (wantsNext) collapseThenSwipe('next');
-      else if (wantsPrev) collapseThenSwipe('prev');
+      if (wantsNext) collapseThenSwipe("next");
+      else if (wantsPrev) collapseThenSwipe("prev");
       return;
     }
 
@@ -1532,14 +1738,19 @@ function HomeFeed({
 
   const confirmAttendance = async (eventToUpdate: AppEvent) => {
     if (!eventToUpdate) return;
-    const alreadyIncluded = eventToUpdate.attendeesNames.some((name) => isSamePerson(name, participantName));
+    const alreadyIncluded = eventToUpdate.attendeesNames.some((name) =>
+      isSamePerson(name, participantName),
+    );
     if (alreadyIncluded) {
       setExpanded(true);
       return;
     }
     const updated = {
       ...eventToUpdate,
-      attendeesNames: uniqueAttendees([...eventToUpdate.attendeesNames, participantName]),
+      attendeesNames: uniqueAttendees([
+        ...eventToUpdate.attendeesNames,
+        participantName,
+      ]),
     };
     setAttendanceAnimating(true);
     onUpdate(updated);
@@ -1554,14 +1765,14 @@ function HomeFeed({
       try {
         await joinEvent(eventToUpdate.backendId, currentUserId);
       } catch (err) {
-        console.error('joinEvent failed', err);
+        console.error("joinEvent failed", err);
       }
     }
     scale.value = withSequence(
       withTiming(0.95, { duration: 90 }),
       withTiming(1.055, { duration: 120 }),
       withTiming(0.985, { duration: 130 }),
-      withSpring(1, { damping: 12, stiffness: 220 })
+      withSpring(1, { damping: 12, stiffness: 220 }),
     );
     setTimeout(() => {
       setExpanded(true);
@@ -1573,7 +1784,9 @@ function HomeFeed({
     if (!eventToUpdate) return;
     const updated = {
       ...eventToUpdate,
-      attendeesNames: eventToUpdate.attendeesNames.filter((name) => !isSamePerson(name, participantName)),
+      attendeesNames: eventToUpdate.attendeesNames.filter(
+        (name) => !isSamePerson(name, participantName),
+      ),
     };
     onUpdate(updated);
     // Persist the un-attend on the backend. No refresh: see note in
@@ -1583,7 +1796,7 @@ function HomeFeed({
       try {
         await leaveEvent(eventToUpdate.backendId, currentUserId);
       } catch (err) {
-        console.error('leaveEvent failed', err);
+        console.error("leaveEvent failed", err);
       }
     }
   };
@@ -1612,7 +1825,7 @@ function HomeFeed({
       minHeight: 400 + 220 * progress,
       maxHeight: 430 + height * 0.4 * progress,
       paddingTop: 22,
-      justifyContent: 'flex-start' as const,
+      justifyContent: "flex-start" as const,
       transform: [
         { translateX: forwardX.value },
         { rotate: `${forwardX.value / 28}deg` },
@@ -1650,7 +1863,9 @@ function HomeFeed({
     transform: [{ translateX: backwardPreviewX.value }],
   }));
 
-  const attendeeBadgeStyle = useAnimatedStyle(() => ({ opacity: badgeOpacity.value }));
+  const attendeeBadgeStyle = useAnimatedStyle(() => ({
+    opacity: badgeOpacity.value,
+  }));
 
   const pulseTitleStyle = useAnimatedStyle(() => ({
     transform: [{ scale: pulseScale.value }],
@@ -1658,7 +1873,9 @@ function HomeFeed({
     textShadowRadius: 14,
   }));
 
-  const cardFlashStyle = useAnimatedStyle(() => ({ opacity: cardFlashOpacity.value }));
+  const cardFlashStyle = useAnimatedStyle(() => ({
+    opacity: cardFlashOpacity.value,
+  }));
 
   return (
     <View style={styles.container}>
@@ -1668,14 +1885,20 @@ function HomeFeed({
         onPressOut={() => setTitlePressed(false)}
         style={styles.titlePressable}
       >
-        <Animated.Text style={[styles.header, pulseTitleStyle, titlePressed && styles.headerPressed]}>
+        <Animated.Text
+          style={[
+            styles.header,
+            pulseTitleStyle,
+            titlePressed && styles.headerPressed,
+          ]}
+        >
           GenZab
         </Animated.Text>
       </Pressable>
 
       <View style={styles.progressTextWrap}>
         <Text style={styles.progressText}>
-          {events.length ? `${safeIndex + 1} / ${events.length}` : '0 / 0'}
+          {events.length ? `${safeIndex + 1} / ${events.length}` : "0 / 0"}
         </Text>
       </View>
 
@@ -1713,10 +1936,21 @@ function HomeFeed({
               onEnded={onGestureEnd}
             >
               <Animated.View style={styles.cardWrap}>
-                <Animated.View style={[styles.card, styles.activeCard, activeCardStyle, animatedExpandCardStyle]}>
+                <Animated.View
+                  style={[
+                    styles.card,
+                    styles.activeCard,
+                    activeCardStyle,
+                    animatedExpandCardStyle,
+                  ]}
+                >
                   <Pressable
                     onPress={isTransitioning ? undefined : handleCardPress}
-                    style={expanded ? styles.cardContentTapAreaExpanded : styles.cardContentTapAreaCollapsed}
+                    style={
+                      expanded
+                        ? styles.cardContentTapAreaExpanded
+                        : styles.cardContentTapAreaCollapsed
+                    }
                   >
                     <EventCardContent
                       event={currentEvent}
@@ -1724,7 +1958,10 @@ function HomeFeed({
                     />
                   </Pressable>
 
-                  <Animated.View pointerEvents="none" style={[styles.cardFlashOverlay, cardFlashStyle]} />
+                  <Animated.View
+                    pointerEvents="none"
+                    style={[styles.cardFlashOverlay, cardFlashStyle]}
+                  />
 
                   <View style={styles.cardBottomRight}>
                     <Animated.View style={attendeeBadgeStyle}>
@@ -1742,15 +1979,15 @@ function HomeFeed({
                   {!attendanceAnimating ? (
                     <Text pointerEvents="none" style={styles.holdHint}>
                       {currentUserOwnsEvent
-                        ? 'Your event'
+                        ? "Your event"
                         : attendanceConfirmed
-                        ? "You're going"
-                        : 'Hold circle to attend'}
+                          ? "You're going"
+                          : "Hold circle to attend"}
                     </Text>
                   ) : null}
 
                   <Animated.View
-                    pointerEvents={expanded ? 'auto' : 'none'}
+                    pointerEvents={expanded ? "auto" : "none"}
                     style={[styles.detailsBlock, detailsAnimatedStyle]}
                   >
                     <ScrollView
@@ -1771,7 +2008,7 @@ function HomeFeed({
 
           <NamesModal
             visible={namesModalOpen}
-            title={currentEvent ? currentEvent.title : ''}
+            title={currentEvent ? currentEvent.title : ""}
             names={currentEvent ? currentEvent.attendeesNames : []}
             participantName={participantName}
             isOwner={currentUserOwnsEvent}
@@ -1805,7 +2042,11 @@ function HomeFeed({
               <View style={styles.pulseFabGlyphDot} />
             </View>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.listFab} onPress={goToList} activeOpacity={0.85}>
+          <TouchableOpacity
+            style={styles.listFab}
+            onPress={goToList}
+            activeOpacity={0.85}
+          >
             <View style={styles.listFabGlyph}>
               {[0, 1, 2].map((row) => (
                 <View key={row} style={styles.listFabGlyphRow}>
@@ -1836,21 +2077,21 @@ function CreateEvent({
   goBack: () => void;
   participantName: string;
 }) {
-  const [title, setTitle] = useState('');
-  const [time, setTime] = useState('');
-  const [location, setLocation] = useState('');
-  const [parsePreview, setParsePreview] = useState('');
+  const [title, setTitle] = useState("");
+  const [time, setTime] = useState("");
+  const [location, setLocation] = useState("");
+  const [parsePreview, setParsePreview] = useState("");
   const [parseOk, setParseOk] = useState(true);
   const createTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // ── Extended draft fields (revealed by the + button) ──────────────────────
   // Collapsed view mirrors an event card: title / when / where only. Tapping
   // the + button expands the card to expose every other event field.
-  const [description, setDescription] = useState('');
-  const [dressCode, setDressCode] = useState('');
-  const [bring, setBring] = useState('');
-  const [photoUrl, setPhotoUrl] = useState('');
-  const [linkUrl, setLinkUrl] = useState('');
+  const [description, setDescription] = useState("");
+  const [dressCode, setDressCode] = useState("");
+  const [bring, setBring] = useState("");
+  const [photoUrl, setPhotoUrl] = useState("");
+  const [linkUrl, setLinkUrl] = useState("");
   const [expanded, setExpanded] = useState(false);
   const expandProgress = useSharedValue(0);
 
@@ -1875,7 +2116,9 @@ function CreateEvent({
   // when the user finally taps Create Event.
   const [shareSheetOpen, setShareSheetOpen] = useState(false);
   const [pickerMode, setPickerMode] = useState<ShareAction | null>(null);
-  const [shareConfirmation, setShareConfirmation] = useState<string | null>(null);
+  const [shareConfirmation, setShareConfirmation] = useState<string | null>(
+    null,
+  );
   const [pendingCoHosts, setPendingCoHosts] = useState<string[]>([]);
   const [pendingInvitees, setPendingInvitees] = useState<string[]>([]);
   // Stable id for the draft so share links / picker keys are consistent
@@ -1886,22 +2129,22 @@ function CreateEvent({
   // and contact picker can produce a meaningful share link + message even
   // before the user hits Create Event.
   const buildDraftEvent = (): AppEvent => {
-    const ownerName = participantName?.trim() || 'You';
+    const ownerName = participantName?.trim() || "You";
     return ensureEventExtras({
       id: draftIdRef.current,
-      title: title || 'Untitled Event',
+      title: title || "Untitled Event",
       time,
       displayTime: time,
       rawTimeInput: time,
-      location: location || 'TBD',
+      location: location || "TBD",
       attendeesNames: [ownerName],
       host: ownerName,
       creatorName: ownerName,
       createdByUser: true,
       coHosts: pendingCoHosts,
-      description: description || 'No description yet.',
-      dressCode: dressCode || 'TBD',
-      bring: bring || 'TBD',
+      description: description || "No description yet.",
+      dressCode: dressCode || "TBD",
+      bring: bring || "TBD",
       photoUrl,
       linkUrl,
       chatMessages: [],
@@ -1911,24 +2154,24 @@ function CreateEvent({
   const handleShareConfirm = (selectedContactIds: string[]) => {
     if (selectedContactIds.length === 0) return;
     const contacts = MOCK_GENZAB_CONTACTS.filter((c) =>
-      selectedContactIds.includes(c.id)
+      selectedContactIds.includes(c.id),
     );
-    const ownerName = participantName?.trim() || 'You';
-    if (pickerMode === 'addHosts') {
+    const ownerName = participantName?.trim() || "You";
+    if (pickerMode === "addHosts") {
       const newCoHosts = contacts
         .map((c) => c.name)
         .filter(
           (name) =>
             !isSamePerson(name, ownerName) &&
-            !pendingCoHosts.some((h) => isSamePerson(h, name))
+            !pendingCoHosts.some((h) => isSamePerson(h, name)),
         );
       if (newCoHosts.length > 0) {
         setPendingCoHosts((prev) => [...prev, ...newCoHosts]);
       }
       setShareConfirmation(
-        `Added ${contacts.length} host${contacts.length === 1 ? '' : 's'}.`
+        `Added ${contacts.length} host${contacts.length === 1 ? "" : "s"}.`,
       );
-    } else if (pickerMode === 'share') {
+    } else if (pickerMode === "share") {
       const newInvitees = contacts
         .map((c) => c.name)
         .filter((name) => !pendingInvitees.some((h) => isSamePerson(h, name)));
@@ -1936,7 +2179,7 @@ function CreateEvent({
         setPendingInvitees((prev) => [...prev, ...newInvitees]);
       }
       setShareConfirmation(
-        `Invite sent to ${contacts.length} contact${contacts.length === 1 ? '' : 's'}.`
+        `Invite sent to ${contacts.length} contact${contacts.length === 1 ? "" : "s"}.`,
       );
     }
     setPickerMode(null);
@@ -1982,9 +2225,13 @@ function CreateEvent({
         translationX === 0
           ? Math.sign(velocityX) || 1
           : Math.sign(translationX);
-      swipeBackX.value = withTiming(width * direction, { duration: 260 }, (finished) => {
-        if (finished) runOnJS(completeSwipeBack)();
-      });
+      swipeBackX.value = withTiming(
+        width * direction,
+        { duration: 260 },
+        (finished) => {
+          if (finished) runOnJS(completeSwipeBack)();
+        },
+      );
     } else {
       // Didn't cross the threshold — spring back to rest.
       swipeBackX.value = withSpring(0, { damping: 20, stiffness: 220 });
@@ -2007,7 +2254,7 @@ function CreateEvent({
   // from flickering / aggressively re-interpreting partial input.
   const normalizeTimeField = () => {
     if (!time.trim()) {
-      setParsePreview('');
+      setParsePreview("");
       setParseOk(true);
       return;
     }
@@ -2022,19 +2269,19 @@ function CreateEvent({
   const handleTimeChange = (value: string) => {
     setTime(value);
     if (!value.trim()) {
-      setParsePreview('');
+      setParsePreview("");
       setParseOk(true);
       return;
     }
     if (parsePreview) {
-      setParsePreview('');
+      setParsePreview("");
       setParseOk(true);
     }
   };
 
   const handleCreate = () => {
     const parsed = parseEventDateInput(time);
-    const ownerName = participantName?.trim() || 'You';
+    const ownerName = participantName?.trim() || "You";
 
     setTime(parsed.displayFormatted);
     setParsePreview(parsed.preview);
@@ -2043,34 +2290,34 @@ function CreateEvent({
     if (createTimerRef.current) clearTimeout(createTimerRef.current);
 
     createTimerRef.current = setTimeout(() => {
-      onCreate(ensureEventExtras({
-        id: draftIdRef.current,
-        title: title || 'Untitled Event',
-        time: parsed.formatted,
-        displayTime: parsed.displayFormatted,
-        rawTimeInput: time,
-        location: location || 'TBD',
-        // Fold any contacts the user selected via the Share icon's
-        // "Share event" flow directly into the attendee list so they
-        // appear on the event at birth.
-        attendeesNames: Array.from(
-          new Set([ownerName, ...pendingInvitees])
-        ),
-        description: description.trim() || 'No description yet.',
-        dressCode: dressCode.trim() || 'TBD',
-        bring: bring.trim() || 'TBD',
-        host: ownerName,
-        creatorName: ownerName,
-        createdByUser: true,
-        // Any contacts selected via "Add hosts" before the event existed
-        // get persisted as coHosts on the real event.
-        coHosts: pendingCoHosts,
-        photoUrl:
-          photoUrl.trim() ||
-          'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1200&q=80',
-        linkUrl: linkUrl.trim(),
-        chatMessages: [],
-      }));
+      onCreate(
+        ensureEventExtras({
+          id: draftIdRef.current,
+          title: title || "Untitled Event",
+          time: parsed.formatted,
+          displayTime: parsed.displayFormatted,
+          rawTimeInput: time,
+          location: location || "TBD",
+          // Fold any contacts the user selected via the Share icon's
+          // "Share event" flow directly into the attendee list so they
+          // appear on the event at birth.
+          attendeesNames: Array.from(new Set([ownerName, ...pendingInvitees])),
+          description: description.trim() || "No description yet.",
+          dressCode: dressCode.trim() || "TBD",
+          bring: bring.trim() || "TBD",
+          host: ownerName,
+          creatorName: ownerName,
+          createdByUser: true,
+          // Any contacts selected via "Add hosts" before the event existed
+          // get persisted as coHosts on the real event.
+          coHosts: pendingCoHosts,
+          photoUrl:
+            photoUrl.trim() ||
+            "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1200&q=80",
+          linkUrl: linkUrl.trim(),
+          chatMessages: [],
+        }),
+      );
     }, 550);
   };
 
@@ -2103,7 +2350,9 @@ function CreateEvent({
             style={[styles.shareConfirmationBanner, styles.createShareBanner]}
             onPress={() => setShareConfirmation(null)}
           >
-            <Text style={styles.shareConfirmationText}>{shareConfirmation}</Text>
+            <Text style={styles.shareConfirmationText}>
+              {shareConfirmation}
+            </Text>
             <Text style={styles.shareConfirmationDismiss}>✕</Text>
           </Pressable>
         ) : null}
@@ -2160,17 +2409,21 @@ function CreateEvent({
           <TouchableOpacity
             style={styles.createMoreButton}
             onPress={() => setExpanded((prev) => !prev)}
-            accessibilityLabel={expanded ? 'Collapse extra fields' : 'Add more details'}
+            accessibilityLabel={
+              expanded ? "Collapse extra fields" : "Add more details"
+            }
             accessibilityRole="button"
           >
-            <Text style={styles.createMoreButtonGlyph}>{expanded ? '−' : '+'}</Text>
+            <Text style={styles.createMoreButtonGlyph}>
+              {expanded ? "−" : "+"}
+            </Text>
             <Text style={styles.createMoreButtonLabel}>
-              {expanded ? 'Hide extra fields' : 'Add more details'}
+              {expanded ? "Hide extra fields" : "Add more details"}
             </Text>
           </TouchableOpacity>
 
           <Animated.View
-            pointerEvents={expanded ? 'auto' : 'none'}
+            pointerEvents={expanded ? "auto" : "none"}
             style={[styles.createDetailsBlock, animatedDetailsStyle]}
           >
             <TextInput
@@ -2225,7 +2478,7 @@ function CreateEvent({
             stay reachable, and the hosts/invitees summary previews what
             the user has queued up before they commit. */}
         <View style={styles.createBottomBar}>
-          {(pendingCoHosts.length > 0 || pendingInvitees.length > 0) ? (
+          {pendingCoHosts.length > 0 || pendingInvitees.length > 0 ? (
             <View style={styles.createSummaryWrap}>
               {pendingCoHosts.length > 0 ? (
                 <View style={styles.createSummaryRow}>
@@ -2234,12 +2487,15 @@ function CreateEvent({
                   </Text>
                   <View style={styles.createSummaryChipsRow}>
                     {pendingCoHosts.map((name) => (
-                      <View key={`host-${name}`} style={styles.createSummaryChip}>
+                      <View
+                        key={`host-${name}`}
+                        style={styles.createSummaryChip}
+                      >
                         <Text style={styles.createSummaryChipText}>{name}</Text>
                         <TouchableOpacity
                           onPress={() =>
                             setPendingCoHosts((prev) =>
-                              prev.filter((n) => n !== name)
+                              prev.filter((n) => n !== name),
                             )
                           }
                           accessibilityLabel={`Remove host ${name}`}
@@ -2258,12 +2514,15 @@ function CreateEvent({
                   </Text>
                   <View style={styles.createSummaryChipsRow}>
                     {pendingInvitees.map((name) => (
-                      <View key={`inv-${name}`} style={styles.createSummaryChip}>
+                      <View
+                        key={`inv-${name}`}
+                        style={styles.createSummaryChip}
+                      >
                         <Text style={styles.createSummaryChipText}>{name}</Text>
                         <TouchableOpacity
                           onPress={() =>
                             setPendingInvitees((prev) =>
-                              prev.filter((n) => n !== name)
+                              prev.filter((n) => n !== name),
                             )
                           }
                           accessibilityLabel={`Remove invitee ${name}`}
@@ -2290,7 +2549,10 @@ function CreateEvent({
             >
               <Text style={styles.shareIconGlyph}>↗</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.button, styles.createActionButton]} onPress={handleCreate}>
+            <TouchableOpacity
+              style={[styles.button, styles.createActionButton]}
+              onPress={handleCreate}
+            >
               <Text style={styles.buttonText}>Create Event</Text>
             </TouchableOpacity>
           </View>
@@ -2307,7 +2569,7 @@ function CreateEvent({
 
         <GenZabContactPicker
           visible={pickerMode !== null}
-          mode={pickerMode ?? 'share'}
+          mode={pickerMode ?? "share"}
           event={buildDraftEvent()}
           onClose={() => setPickerMode(null)}
           onConfirm={handleShareConfirm}
@@ -2378,9 +2640,13 @@ function ListView({
         translationX === 0
           ? Math.sign(velocityX) || 1
           : Math.sign(translationX);
-      swipeBackX.value = withTiming(width * direction, { duration: 260 }, (finished) => {
-        if (finished) runOnJS(completeSwipeBack)();
-      });
+      swipeBackX.value = withTiming(
+        width * direction,
+        { duration: 260 },
+        (finished) => {
+          if (finished) runOnJS(completeSwipeBack)();
+        },
+      );
     } else {
       // Didn't cross the threshold — spring back to rest.
       swipeBackX.value = withSpring(0, { damping: 20, stiffness: 220 });
@@ -2398,7 +2664,7 @@ function ListView({
     const updated = {
       ...eventToUpdate,
       attendeesNames: eventToUpdate.attendeesNames.filter(
-        (name) => !isSamePerson(name, participantName)
+        (name) => !isSamePerson(name, participantName),
       ),
     };
     onUpdate(updated);
@@ -2411,7 +2677,7 @@ function ListView({
       try {
         await leaveEvent(eventToUpdate.backendId, currentUserId);
       } catch (err) {
-        console.error('leaveEvent failed', err);
+        console.error("leaveEvent failed", err);
       }
     }
   };
@@ -2419,12 +2685,15 @@ function ListView({
   const handleAttendFromList = async (eventToUpdate: AppEvent) => {
     if (!eventToUpdate) return;
     const alreadyIncluded = eventToUpdate.attendeesNames.some((name) =>
-      isSamePerson(name, participantName)
+      isSamePerson(name, participantName),
     );
     if (alreadyIncluded) return;
     const updated = {
       ...eventToUpdate,
-      attendeesNames: uniqueAttendees([...eventToUpdate.attendeesNames, participantName]),
+      attendeesNames: uniqueAttendees([
+        ...eventToUpdate.attendeesNames,
+        participantName,
+      ]),
     };
     onUpdate(updated);
     setSelectedEvent(updated);
@@ -2435,7 +2704,7 @@ function ListView({
       try {
         await joinEvent(eventToUpdate.backendId, currentUserId);
       } catch (err) {
-        console.error('joinEvent failed', err);
+        console.error("joinEvent failed", err);
       }
     }
     setNamesEvent(updated);
@@ -2444,7 +2713,7 @@ function ListView({
   const sections = useMemo(() => {
     const groups: Record<string, AppEvent[]> = {};
     for (const event of events) {
-      const dateKey = event.time.split(' ')[0];
+      const dateKey = event.time.split(" ")[0];
       if (!groups[dateKey]) groups[dateKey] = [];
       groups[dateKey].push(event);
     }
@@ -2452,10 +2721,11 @@ function ListView({
   }, [events]);
 
   const namesUserIsAttending = !!namesEvent?.attendeesNames?.some((name) =>
-    isSamePerson(name, participantName)
+    isSamePerson(name, participantName),
   );
   const namesUserOwnsEvent =
-    !!namesEvent?.creatorName && isSamePerson(namesEvent.creatorName, participantName);
+    !!namesEvent?.creatorName &&
+    isSamePerson(namesEvent.creatorName, participantName);
 
   return (
     <PanGestureHandler
@@ -2492,7 +2762,11 @@ function ListView({
             </View>
           )}
           renderItem={({ item, index, section }) => (
-            <View style={index === 0 ? styles.dateGroupFirstRow : styles.dateGroupRow}>
+            <View
+              style={
+                index === 0 ? styles.dateGroupFirstRow : styles.dateGroupRow
+              }
+            >
               <ListEventRow
                 item={item}
                 participantName={participantName}
@@ -2507,7 +2781,9 @@ function ListView({
               />
             </View>
           )}
-          SectionSeparatorComponent={() => <View style={styles.dateSectionGap} />}
+          SectionSeparatorComponent={() => (
+            <View style={styles.dateSectionGap} />
+          )}
         />
 
         <EventDetailsModal
@@ -2527,7 +2803,7 @@ function ListView({
 
         <NamesModal
           visible={namesModalOpen}
-          title={namesEvent ? namesEvent.title : ''}
+          title={namesEvent ? namesEvent.title : ""}
           names={namesEvent ? namesEvent.attendeesNames : []}
           participantName={participantName}
           isOwner={namesUserOwnsEvent}
@@ -2573,22 +2849,24 @@ function ListEventRow({
   const rowScale = useSharedValue(1);
   const rowGlow = useSharedValue(0);
   const rowFlashOpacity = useSharedValue(0);
-  const userIsAttending = item.attendeesNames.some((name) => isSamePerson(name, participantName));
+  const userIsAttending = item.attendeesNames.some((name) =>
+    isSamePerson(name, participantName),
+  );
 
   const handleAttend = async (eventToUpdate: AppEvent) => {
     rowScale.value = withSequence(
       withTiming(1.03, { duration: 120 }),
       withTiming(0.985, { duration: 120 }),
       withTiming(1.02, { duration: 120 }),
-      withTiming(1, { duration: 180 })
+      withTiming(1, { duration: 180 }),
     );
     rowGlow.value = withSequence(
       withTiming(0.28, { duration: 120 }),
       withTiming(0.18, { duration: 120 }),
       withTiming(0.24, { duration: 120 }),
-      withTiming(0, { duration: 180 })
+      withTiming(0, { duration: 180 }),
     );
-    if (typeof onAttend === 'function') onAttend(eventToUpdate);
+    if (typeof onAttend === "function") onAttend(eventToUpdate);
   };
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -2596,34 +2874,49 @@ function ListEventRow({
     shadowOpacity: rowGlow.value,
   }));
 
-  const rowFlashStyle = useAnimatedStyle(() => ({ opacity: rowFlashOpacity.value }));
+  const rowFlashStyle = useAnimatedStyle(() => ({
+    opacity: rowFlashOpacity.value,
+  }));
 
   const blinkRowCard = () => {
     rowFlashOpacity.value = withSequence(
       withTiming(0.85, { duration: 80 }),
       withTiming(0, { duration: 100 }),
       withTiming(0.7, { duration: 80 }),
-      withTiming(0, { duration: 130 })
+      withTiming(0, { duration: 130 }),
     );
   };
 
   return (
-    <Animated.View style={[styles.listItemWrap, isLastInSection && styles.listItemWrapLast, animatedStyle]}>
+    <Animated.View
+      style={[
+        styles.listItemWrap,
+        isLastInSection && styles.listItemWrapLast,
+        animatedStyle,
+      ]}
+    >
       <View style={styles.listItem}>
-        <Animated.View pointerEvents="none" style={[styles.listItemFlashOverlay, rowFlashStyle]} />
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.listItemFlashOverlay, rowFlashStyle]}
+        />
         <TouchableOpacity
           style={styles.listItemMainPressable}
           onPress={onOpen}
           onLongPress={onLongPress}
           activeOpacity={0.85}
         >
-          {userIsAttending ? <View style={styles.listLine} /> : <View style={styles.listLineSpacer} />}
+          {userIsAttending ? (
+            <View style={styles.listLine} />
+          ) : (
+            <View style={styles.listLineSpacer} />
+          )}
           <View style={styles.listTextWrap}>
             <Text style={styles.listTitle}>{item.title}</Text>
             <Text style={styles.listMeta}>
-              {(item.displayTime || item.time).includes(' at ')
-                ? (item.displayTime || item.time).split(' at ')[1]
-                : item.time.split(' ')[1]}{' '}
+              {(item.displayTime || item.time).includes(" at ")
+                ? (item.displayTime || item.time).split(" at ")[1]
+                : item.time.split(" ")[1]}{" "}
               · {item.location}
             </Text>
           </View>
@@ -2648,7 +2941,7 @@ function ListEventRow({
 //   2. GenZabContactPicker — search + multi-select contact picker, plus an
 //      optional "Share code via other method" button for share-event mode.
 
-type ShareAction = 'addHosts' | 'share';
+type ShareAction = "addHosts" | "share";
 
 function ShareActionSheet({
   visible,
@@ -2660,9 +2953,17 @@ function ShareActionSheet({
   onSelectAction: (action: ShareAction) => void;
 }) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
       <Pressable style={styles.modalBackdrop} onPress={onClose}>
-        <Pressable style={styles.shareSheetCard} onPress={(e) => e.stopPropagation?.()}>
+        <Pressable
+          style={styles.shareSheetCard}
+          onPress={(e) => e.stopPropagation?.()}
+        >
           <Text style={styles.shareSheetTitle}>Share this event</Text>
           <Text style={styles.shareSheetSubtitle}>
             Pick what you want to do with this event.
@@ -2671,19 +2972,21 @@ function ShareActionSheet({
           <View style={styles.shareBubbleRow}>
             <TouchableOpacity
               style={styles.shareBubble}
-              onPress={() => onSelectAction('addHosts')}
+              onPress={() => onSelectAction("addHosts")}
               activeOpacity={0.85}
             >
               <View style={styles.shareBubbleIcon}>
                 <Text style={styles.shareBubbleIconGlyph}>+</Text>
               </View>
               <Text style={styles.shareBubbleTitle}>Add hosts</Text>
-              <Text style={styles.shareBubbleSub}>Let others edit this event</Text>
+              <Text style={styles.shareBubbleSub}>
+                Let others edit this event
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               style={styles.shareBubble}
-              onPress={() => onSelectAction('share')}
+              onPress={() => onSelectAction("share")}
               activeOpacity={0.85}
             >
               <View style={styles.shareBubbleIcon}>
@@ -2694,7 +2997,10 @@ function ShareActionSheet({
             </TouchableOpacity>
           </View>
 
-          <TouchableOpacity style={styles.secondaryButtonWide} onPress={onClose}>
+          <TouchableOpacity
+            style={styles.secondaryButtonWide}
+            onPress={onClose}
+          >
             <Text style={styles.secondaryButtonText}>Cancel</Text>
           </TouchableOpacity>
         </Pressable>
@@ -2716,14 +3022,14 @@ function GenZabContactPicker({
   onClose: () => void;
   onConfirm: (selectedContactIds: string[]) => void;
 }) {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   // Reset search + selections whenever the picker reopens so each open is
   // a fresh interaction.
   useEffect(() => {
     if (visible) {
-      setQuery('');
+      setQuery("");
       setSelectedIds([]);
     }
   }, [visible, mode]);
@@ -2734,13 +3040,13 @@ function GenZabContactPicker({
     return MOCK_GENZAB_CONTACTS.filter(
       (contact) =>
         contact.name.toLowerCase().includes(q) ||
-        contact.handle.toLowerCase().includes(q)
+        contact.handle.toLowerCase().includes(q),
     );
   }, [query]);
 
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     );
   };
 
@@ -2757,22 +3063,27 @@ function GenZabContactPicker({
     }
   };
 
-  const title = mode === 'addHosts' ? 'Add co-hosts' : 'Share event';
+  const title = mode === "addHosts" ? "Add co-hosts" : "Share event";
   const subtitle =
-    mode === 'addHosts'
-      ? 'Pick GenZab contacts to promote to host.'
-      : 'Pick GenZab contacts to invite.';
+    mode === "addHosts"
+      ? "Pick GenZab contacts to promote to host."
+      : "Pick GenZab contacts to invite.";
   const confirmLabel =
     selectedIds.length === 0
-      ? mode === 'addHosts'
-        ? 'Add hosts'
-        : 'Send invites'
-      : mode === 'addHosts'
-      ? `Add ${selectedIds.length} host${selectedIds.length === 1 ? '' : 's'}`
-      : `Send to ${selectedIds.length} contact${selectedIds.length === 1 ? '' : 's'}`;
+      ? mode === "addHosts"
+        ? "Add hosts"
+        : "Send invites"
+      : mode === "addHosts"
+        ? `Add ${selectedIds.length} host${selectedIds.length === 1 ? "" : "s"}`
+        : `Send to ${selectedIds.length} contact${selectedIds.length === 1 ? "" : "s"}`;
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
       <View style={styles.modalBackdrop}>
         <View style={styles.contactPickerCard}>
           <Text style={styles.modalTitle}>{title}</Text>
@@ -2835,7 +3146,7 @@ function GenZabContactPicker({
             )}
           </ScrollView>
 
-          {mode === 'share' ? (
+          {mode === "share" ? (
             <TouchableOpacity
               style={styles.shareCodeButton}
               onPress={shareViaOtherMethod}
@@ -2861,7 +3172,10 @@ function GenZabContactPicker({
             <Text style={styles.buttonText}>{confirmLabel}</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.secondaryButtonWide} onPress={onClose}>
+          <TouchableOpacity
+            style={styles.secondaryButtonWide}
+            onPress={onClose}
+          >
             <Text style={styles.secondaryButtonText}>Cancel</Text>
           </TouchableOpacity>
         </View>
@@ -2885,22 +3199,24 @@ function EventDetailsModal({
   currentUserId: string | null;
   onUpdate?: (e: AppEvent) => void;
 }) {
-  const isOwner = !!event?.creatorName && isSamePerson(event.creatorName, participantName);
+  const isOwner =
+    !!event?.creatorName && isSamePerson(event.creatorName, participantName);
   // Share icon is visible to any host (creator + co-hosts), not just the
   // original creator. `isEventHost` includes the coHosts list.
   const isHost = isEventHost(event, participantName);
   const [isEditing, setIsEditing] = useState(false);
-  const [draftTitle, setDraftTitle] = useState('');
-  const [draftTime, setDraftTime] = useState('');
-  const [draftLocation, setDraftLocation] = useState('');
-  const [draftPhotoUrl, setDraftPhotoUrl] = useState('');
-  const [draftLinkUrl, setDraftLinkUrl] = useState('');
-  const [draftDescription, setDraftDescription] = useState('');
-  const [draftDressCode, setDraftDressCode] = useState('');
-  const [draftBring, setDraftBring] = useState('');
-  const [chatMessage, setChatMessage] = useState('');
+  const [draftTitle, setDraftTitle] = useState("");
+  const [draftTime, setDraftTime] = useState("");
+  const [draftLocation, setDraftLocation] = useState("");
+  const [draftPhotoUrl, setDraftPhotoUrl] = useState("");
+  const [draftLinkUrl, setDraftLinkUrl] = useState("");
+  const [draftDescription, setDraftDescription] = useState("");
+  const [draftDressCode, setDraftDressCode] = useState("");
+  const [draftBring, setDraftBring] = useState("");
+  const [chatMessage, setChatMessage] = useState("");
   const [attachmentMenuOpen, setAttachmentMenuOpen] = useState(false);
-  const [pendingAttachment, setPendingAttachment] = useState<PendingAttachment | null>(null);
+  const [pendingAttachment, setPendingAttachment] =
+    useState<PendingAttachment | null>(null);
   // Chat messages are loaded from the backend each time the modal opens for
   // an event. We keep them in local state (rather than re-using
   // event.chatMessages) so refreshes from listAlphaEvents don't blow away the
@@ -2911,21 +3227,23 @@ function EventDetailsModal({
   // GenZab contact picker in the matching mode.
   const [shareSheetOpen, setShareSheetOpen] = useState(false);
   const [pickerMode, setPickerMode] = useState<ShareAction | null>(null);
-  const [shareConfirmation, setShareConfirmation] = useState<string | null>(null);
+  const [shareConfirmation, setShareConfirmation] = useState<string | null>(
+    null,
+  );
 
   useEffect(() => {
     if (!event) return;
     const withExtras = ensureEventExtras(event);
     setIsEditing(false);
-    setDraftTitle(withExtras.title || '');
-    setDraftTime(withExtras.displayTime || withExtras.time || '');
-    setDraftLocation(withExtras.location || '');
-    setDraftPhotoUrl(withExtras.photoUrl || '');
-    setDraftLinkUrl(withExtras.linkUrl || '');
-    setDraftDescription(withExtras.description || '');
-    setDraftDressCode(withExtras.dressCode || '');
-    setDraftBring(withExtras.bring || '');
-    setChatMessage('');
+    setDraftTitle(withExtras.title || "");
+    setDraftTime(withExtras.displayTime || withExtras.time || "");
+    setDraftLocation(withExtras.location || "");
+    setDraftPhotoUrl(withExtras.photoUrl || "");
+    setDraftLinkUrl(withExtras.linkUrl || "");
+    setDraftDescription(withExtras.description || "");
+    setDraftDressCode(withExtras.dressCode || "");
+    setDraftBring(withExtras.bring || "");
+    setChatMessage("");
     setAttachmentMenuOpen(false);
     setPendingAttachment(null);
     setShareSheetOpen(false);
@@ -2952,7 +3270,7 @@ function EventDetailsModal({
       } catch (err) {
         if (cancelled) return;
         // eslint-disable-next-line no-console
-        console.warn('listEventMessages failed:', err);
+        console.warn("listEventMessages failed:", err);
       }
     })();
     return () => {
@@ -2967,28 +3285,31 @@ function EventDetailsModal({
   const handleShareConfirm = (selectedContactIds: string[]) => {
     if (!event || selectedContactIds.length === 0) return;
     const contacts = MOCK_GENZAB_CONTACTS.filter((c) =>
-      selectedContactIds.includes(c.id)
+      selectedContactIds.includes(c.id),
     );
-    if (pickerMode === 'addHosts') {
+    if (pickerMode === "addHosts") {
       const existingCoHosts = event.coHosts || [];
       const newCoHosts = contacts
         .map((c) => c.name)
         .filter(
           (name) =>
-            !isSamePerson(name, event.creatorName || '') &&
-            !existingCoHosts.some((h) => isSamePerson(h, name))
+            !isSamePerson(name, event.creatorName || "") &&
+            !existingCoHosts.some((h) => isSamePerson(h, name)),
         );
       if (newCoHosts.length > 0) {
         onUpdate?.(
-          ensureEventExtras({ ...event, coHosts: [...existingCoHosts, ...newCoHosts] })
+          ensureEventExtras({
+            ...event,
+            coHosts: [...existingCoHosts, ...newCoHosts],
+          }),
         );
       }
       setShareConfirmation(
-        `Added ${contacts.length} host${contacts.length === 1 ? '' : 's'}.`
+        `Added ${contacts.length} host${contacts.length === 1 ? "" : "s"}.`,
       );
-    } else if (pickerMode === 'share') {
+    } else if (pickerMode === "share") {
       setShareConfirmation(
-        `Invite sent to ${contacts.length} contact${contacts.length === 1 ? '' : 's'}.`
+        `Invite sent to ${contacts.length} contact${contacts.length === 1 ? "" : "s"}.`,
       );
     }
     setPickerMode(null);
@@ -3000,15 +3321,15 @@ function EventDetailsModal({
     const parsed = parseEventDateInput(draftTime);
     const updatedLocal = ensureEventExtras({
       ...event,
-      title: draftTitle.trim() || 'Untitled Event',
+      title: draftTitle.trim() || "Untitled Event",
       time: parsed.formatted,
       displayTime: parsed.displayFormatted,
-      location: draftLocation.trim() || 'TBD',
+      location: draftLocation.trim() || "TBD",
       photoUrl: draftPhotoUrl.trim(),
       linkUrl: draftLinkUrl.trim(),
-      description: draftDescription.trim() || 'No description yet.',
-      dressCode: draftDressCode.trim() || 'TBD',
-      bring: draftBring.trim() || 'TBD',
+      description: draftDescription.trim() || "No description yet.",
+      dressCode: draftDressCode.trim() || "TBD",
+      bring: draftBring.trim() || "TBD",
     });
     // Optimistic local update so the form snaps closed immediately.
     onUpdate?.(updatedLocal);
@@ -3032,35 +3353,35 @@ function EventDetailsModal({
       });
     } catch (err) {
       // eslint-disable-next-line no-console
-      console.warn('updateAlphaEvent failed:', err);
+      console.warn("updateAlphaEvent failed:", err);
     }
   };
 
   const pickAttachmentSource = (source: AttachmentSource) => {
     const labels: Record<AttachmentSource, string> = {
-      photo: 'Photo from library',
-      gdrive: 'File from Google Drive',
-      onedrive: 'File from OneDrive',
+      photo: "Photo from library",
+      gdrive: "File from Google Drive",
+      onedrive: "File from OneDrive",
     };
     setPendingAttachment({ source, label: labels[source] });
     setAttachmentMenuOpen(false);
   };
 
   const postChatMessage = async () => {
-    console.log('SEND PRESSED');
+    console.log("SEND PRESSED");
     if (!event) {
-      console.log('NO SELECTED EVENT');
+      console.log("NO SELECTED EVENT");
       return;
     }
     if (!currentUserId) {
-      console.log('NO CURRENT USER');
+      console.log("NO CURRENT USER");
       return;
     }
     if (!chatMessage.trim()) {
-      console.log('EMPTY MESSAGE');
+      console.log("EMPTY MESSAGE");
       return;
     }
-    console.log('SENDING MESSAGE:', {
+    console.log("SENDING MESSAGE:", {
       eventId: event.backendId,
       userId: currentUserId,
       text: chatMessage.trim(),
@@ -3070,18 +3391,19 @@ function EventDetailsModal({
     // whole list with the freshly-fetched server view once the write lands.
     const optimistic: ChatMessage = {
       id: Date.now(),
-      author: participantName || 'You',
+      author: participantName || "You",
       text: chatMessage.trim(),
-      photoUrl: pendingAttachment?.source === 'photo' ? pendingAttachment.label : '',
+      photoUrl:
+        pendingAttachment?.source === "photo" ? pendingAttachment.label : "",
       fileUrl:
-        pendingAttachment && pendingAttachment.source !== 'photo'
+        pendingAttachment && pendingAttachment.source !== "photo"
           ? pendingAttachment.label
-          : '',
+          : "",
       createdAt: formatDisplayDateTime(new Date()),
     };
     setMessages((prev) => [...prev, optimistic]);
     const textToSend = chatMessage.trim();
-    setChatMessage('');
+    setChatMessage("");
     setPendingAttachment(null);
 
     // Persist + re-fetch. Without a backendId this is a local-only event
@@ -3090,12 +3412,12 @@ function EventDetailsModal({
     if (!event.backendId) return;
     try {
       await sendEventMessage(event.backendId, currentUserId, textToSend);
-      console.log('MESSAGE SENT');
+      console.log("MESSAGE SENT");
       const fresh = await listEventMessages(event.backendId);
-      console.log('MESSAGES AFTER SEND:', fresh);
+      console.log("MESSAGES AFTER SEND:", fresh);
       setMessages(fresh as ChatMessage[]);
     } catch (err) {
-      console.error('sendEventMessage failed', err);
+      console.error("sendEventMessage failed", err);
     }
   };
 
@@ -3106,16 +3428,21 @@ function EventDetailsModal({
   const hasDraftMessage = chatMessage.trim().length > 0 || !!pendingAttachment;
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
       <KeyboardAvoidingView
         style={styles.modalBackdrop}
         // iOS lifts the whole card so the pinned input bar rides up with
         // the keyboard. Android already resizes the window.
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <View style={styles.modalCard}>
           <View style={styles.modalHeaderRow}>
-            <Text style={styles.modalTitle}>{event ? event.title : ''}</Text>
+            <Text style={styles.modalTitle}>{event ? event.title : ""}</Text>
             <View style={styles.modalHeaderActions}>
               {isHost ? (
                 <TouchableOpacity
@@ -3130,9 +3457,13 @@ function EventDetailsModal({
               {isOwner ? (
                 <TouchableOpacity
                   style={styles.inlineActionButton}
-                  onPress={() => (isEditing ? handleSave() : setIsEditing(true))}
+                  onPress={() =>
+                    isEditing ? handleSave() : setIsEditing(true)
+                  }
                 >
-                  <Text style={styles.inlineActionButtonText}>{isEditing ? 'Save' : 'Edit'}</Text>
+                  <Text style={styles.inlineActionButtonText}>
+                    {isEditing ? "Save" : "Edit"}
+                  </Text>
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -3143,7 +3474,9 @@ function EventDetailsModal({
               style={styles.shareConfirmationBanner}
               onPress={() => setShareConfirmation(null)}
             >
-              <Text style={styles.shareConfirmationText}>{shareConfirmation}</Text>
+              <Text style={styles.shareConfirmationText}>
+                {shareConfirmation}
+              </Text>
               <Text style={styles.shareConfirmationDismiss}>✕</Text>
             </Pressable>
           ) : null}
@@ -3170,7 +3503,11 @@ function EventDetailsModal({
                     style={styles.inputAlt}
                     value={draftTime}
                     onChangeText={setDraftTime}
-                    onBlur={() => setDraftTime(parseEventDateInput(draftTime).displayFormatted)}
+                    onBlur={() =>
+                      setDraftTime(
+                        parseEventDateInput(draftTime).displayFormatted,
+                      )
+                    }
                     placeholder="Saturday April 18, 2026 at 18:00"
                     placeholderTextColor="#888"
                   />
@@ -3229,8 +3566,12 @@ function EventDetailsModal({
                 </View>
               ) : (
                 <>
-                  <Text style={styles.modalMeta}>{event ? event.displayTime || event.time : ''}</Text>
-                  <Text style={styles.modalMeta}>{event ? event.location : ''}</Text>
+                  <Text style={styles.modalMeta}>
+                    {event ? event.displayTime || event.time : ""}
+                  </Text>
+                  <Text style={styles.modalMeta}>
+                    {event ? event.location : ""}
+                  </Text>
                   <EventDetailsContent event={event} />
                 </>
               )}
@@ -3242,14 +3583,22 @@ function EventDetailsModal({
                     messages.map((message) => (
                       <View key={message.id} style={styles.chatBubble}>
                         <Text style={styles.chatAuthor}>{message.author}</Text>
-                        {message.text ? <Text style={styles.chatText}>{message.text}</Text> : null}
+                        {message.text ? (
+                          <Text style={styles.chatText}>{message.text}</Text>
+                        ) : null}
                         {message.photoUrl ? (
-                          <Text style={styles.chatAttachment}>📷 {message.photoUrl}</Text>
+                          <Text style={styles.chatAttachment}>
+                            📷 {message.photoUrl}
+                          </Text>
                         ) : null}
                         {message.fileUrl ? (
-                          <Text style={styles.chatAttachment}>📎 {message.fileUrl}</Text>
+                          <Text style={styles.chatAttachment}>
+                            📎 {message.fileUrl}
+                          </Text>
                         ) : null}
-                        <Text style={styles.chatTimestamp}>{message.createdAt}</Text>
+                        <Text style={styles.chatTimestamp}>
+                          {message.createdAt}
+                        </Text>
                       </View>
                     ))
                   ) : (
@@ -3301,7 +3650,7 @@ function EventDetailsModal({
                       : () => setAttachmentMenuOpen(true)
                   }
                   accessibilityLabel={
-                    hasDraftMessage ? 'Send message' : 'Attach a file'
+                    hasDraftMessage ? "Send message" : "Attach a file"
                   }
                   accessibilityRole="button"
                 >
@@ -3311,7 +3660,7 @@ function EventDetailsModal({
                       hasDraftMessage && styles.chatActionButtonGlyphSend,
                     ]}
                   >
-                    {hasDraftMessage ? '↑' : '+'}
+                    {hasDraftMessage ? "↑" : "+"}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -3341,7 +3690,7 @@ function EventDetailsModal({
 
       <GenZabContactPicker
         visible={pickerMode !== null}
-        mode={pickerMode ?? 'share'}
+        mode={pickerMode ?? "share"}
         event={event}
         onClose={() => setPickerMode(null)}
         onConfirm={handleShareConfirm}
@@ -3353,46 +3702,73 @@ function EventDetailsModal({
         animationType="fade"
         onRequestClose={() => setAttachmentMenuOpen(false)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setAttachmentMenuOpen(false)}>
-          <Pressable style={styles.attachmentMenuCard} onPress={(e) => e.stopPropagation?.()}>
+        <Pressable
+          style={styles.modalBackdrop}
+          onPress={() => setAttachmentMenuOpen(false)}
+        >
+          <Pressable
+            style={styles.attachmentMenuCard}
+            onPress={(e) => e.stopPropagation?.()}
+          >
             <Text style={styles.attachmentMenuTitle}>Attach a file</Text>
             <Text style={styles.attachmentMenuSubtitle}>
               Choose where you want to share from.
             </Text>
             <TouchableOpacity
               style={styles.attachmentMenuRow}
-              onPress={() => pickAttachmentSource('photo')}
+              onPress={() => pickAttachmentSource("photo")}
             >
-              <View style={[styles.attachmentMenuIcon, { backgroundColor: '#1f3a2a' }]}>
+              <View
+                style={[
+                  styles.attachmentMenuIcon,
+                  { backgroundColor: "#1f3a2a" },
+                ]}
+              >
                 <Text style={styles.attachmentMenuIconText}>🖼️</Text>
               </View>
               <View style={styles.attachmentMenuRowTextWrap}>
                 <Text style={styles.attachmentMenuRowTitle}>Photo library</Text>
-                <Text style={styles.attachmentMenuRowSub}>Pictures and videos on your device</Text>
+                <Text style={styles.attachmentMenuRowSub}>
+                  Pictures and videos on your device
+                </Text>
               </View>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.attachmentMenuRow}
-              onPress={() => pickAttachmentSource('gdrive')}
+              onPress={() => pickAttachmentSource("gdrive")}
             >
-              <View style={[styles.attachmentMenuIcon, { backgroundColor: '#1e2b4a' }]}>
+              <View
+                style={[
+                  styles.attachmentMenuIcon,
+                  { backgroundColor: "#1e2b4a" },
+                ]}
+              >
                 <Text style={styles.attachmentMenuIconText}>📁</Text>
               </View>
               <View style={styles.attachmentMenuRowTextWrap}>
                 <Text style={styles.attachmentMenuRowTitle}>Google Drive</Text>
-                <Text style={styles.attachmentMenuRowSub}>Documents and files from Drive</Text>
+                <Text style={styles.attachmentMenuRowSub}>
+                  Documents and files from Drive
+                </Text>
               </View>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.attachmentMenuRow}
-              onPress={() => pickAttachmentSource('onedrive')}
+              onPress={() => pickAttachmentSource("onedrive")}
             >
-              <View style={[styles.attachmentMenuIcon, { backgroundColor: '#1e2c38' }]}>
+              <View
+                style={[
+                  styles.attachmentMenuIcon,
+                  { backgroundColor: "#1e2c38" },
+                ]}
+              >
                 <Text style={styles.attachmentMenuIconText}>☁️</Text>
               </View>
               <View style={styles.attachmentMenuRowTextWrap}>
                 <Text style={styles.attachmentMenuRowTitle}>OneDrive</Text>
-                <Text style={styles.attachmentMenuRowSub}>Documents and files from OneDrive</Text>
+                <Text style={styles.attachmentMenuRowSub}>
+                  Documents and files from OneDrive
+                </Text>
               </View>
             </TouchableOpacity>
             <TouchableOpacity
@@ -3430,7 +3806,12 @@ function NamesModal({
   onCancelEvent?: () => void;
 }) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
       <View style={styles.modalBackdrop}>
         <View style={styles.modalCard}>
           <Text style={styles.modalTitle}>Going to {title}</Text>
@@ -3446,11 +3827,17 @@ function NamesModal({
           </ScrollView>
 
           {isOwner ? (
-            <TouchableOpacity style={styles.decommitButton} onPress={onCancelEvent}>
+            <TouchableOpacity
+              style={styles.decommitButton}
+              onPress={onCancelEvent}
+            >
               <Text style={styles.decommitButtonText}>Cancel event</Text>
             </TouchableOpacity>
           ) : canRemoveAttendance ? (
-            <TouchableOpacity style={styles.decommitButton} onPress={onRemoveAttendance}>
+            <TouchableOpacity
+              style={styles.decommitButton}
+              onPress={onRemoveAttendance}
+            >
               <Text style={styles.decommitButtonText}>Not going anymore</Text>
             </TouchableOpacity>
           ) : null}
@@ -3469,48 +3856,48 @@ function NamesModal({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#121212',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "#121212",
+    alignItems: "center",
+    justifyContent: "center",
   },
   // New Event screen has its own layout so the title can sit higher.
   createContainer: {
     flex: 1,
-    backgroundColor: '#121212',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
+    backgroundColor: "#121212",
+    alignItems: "center",
+    justifyContent: "flex-start",
   },
   createHeaderWrap: {
     marginTop: 70,
     marginBottom: 20,
-    alignItems: 'center',
+    alignItems: "center",
   },
   createFormWrap: {
-    width: '100%',
-    alignItems: 'center',
+    width: "100%",
+    alignItems: "center",
     flex: 1,
-    justifyContent: 'flex-start',
+    justifyContent: "flex-start",
     paddingTop: 8,
   },
   createFormScroll: {
-    width: '100%',
+    width: "100%",
     flex: 1,
   },
   createFormScrollContent: {
-    alignItems: 'center',
+    alignItems: "center",
     paddingTop: 8,
     // Leave room at the bottom so the last field isn't hidden under the
     // pinned bottom bar.
     paddingBottom: 220,
   },
   createDetailsBlock: {
-    width: '100%',
-    alignItems: 'center',
-    overflow: 'hidden',
+    width: "100%",
+    alignItems: "center",
+    overflow: "hidden",
   },
   inputMultilineTall: {
     minHeight: 110,
-    textAlignVertical: 'top',
+    textAlignVertical: "top",
   },
   createMoreButton: {
     marginTop: 2,
@@ -3518,38 +3905,38 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 18,
     borderRadius: 999,
-    backgroundColor: '#1E1E1E',
+    backgroundColor: "#1E1E1E",
     borderWidth: 1,
-    borderColor: '#2a2a2a',
-    flexDirection: 'row',
-    alignItems: 'center',
+    borderColor: "#2a2a2a",
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
   },
   createMoreButtonGlyph: {
-    color: '#93c5fd',
+    color: "#93c5fd",
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: "700",
     lineHeight: 20,
   },
   createMoreButtonLabel: {
-    color: '#93c5fd',
+    color: "#93c5fd",
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   // Bottom action bar is pinned to the bottom of the screen so both the
   // Create Event button and the Share icon stay reachable regardless of
   // how much content is above them.
   createBottomBar: {
-    position: 'absolute',
+    position: "absolute",
     left: 0,
     right: 0,
     bottom: 24,
-    alignItems: 'center',
+    alignItems: "center",
     paddingHorizontal: 20,
   },
   createSummaryWrap: {
-    width: '92%',
-    backgroundColor: '#1E1E1E',
+    width: "92%",
+    backgroundColor: "#1E1E1E",
     borderRadius: 16,
     paddingVertical: 10,
     paddingHorizontal: 14,
@@ -3559,46 +3946,46 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   createSummaryLabel: {
-    color: '#93c5fd',
+    color: "#93c5fd",
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: "700",
     marginBottom: 4,
     letterSpacing: 0.3,
   },
   createSummaryChipsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: 6,
   },
   createSummaryChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#2a2a2a',
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#2a2a2a",
     borderRadius: 999,
     paddingVertical: 4,
     paddingHorizontal: 10,
     gap: 6,
   },
   createSummaryChipText: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   createSummaryChipRemove: {
-    color: '#888',
+    color: "#888",
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   createSummaryFootnote: {
-    color: '#888',
+    color: "#888",
     fontSize: 11,
     marginTop: 4,
-    fontStyle: 'italic',
+    fontStyle: "italic",
   },
   createActionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: 12,
   },
   createActionButton: {
@@ -3606,11 +3993,11 @@ const styles = StyleSheet.create({
   },
   listContainer: {
     flex: 1,
-    backgroundColor: '#121212',
+    backgroundColor: "#121212",
     paddingTop: 118,
   },
   detailContentWrap: {
-    width: '100%',
+    width: "100%",
   },
   listContent: {
     paddingHorizontal: 20,
@@ -3626,73 +4013,73 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   titlePressable: {
-    position: 'absolute',
+    position: "absolute",
     top: 60,
-    alignSelf: 'center',
+    alignSelf: "center",
     zIndex: 50,
   },
   progressTextWrap: {
-    position: 'absolute',
+    position: "absolute",
     top: 102,
-    alignSelf: 'center',
+    alignSelf: "center",
     zIndex: 40,
   },
   progressText: {
-    color: '#a3a3a3',
+    color: "#a3a3a3",
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: "600",
     letterSpacing: 0.2,
   },
   header: {
     fontSize: 28,
-    fontWeight: 'bold',
-    color: 'white',
+    fontWeight: "bold",
+    color: "white",
   },
   headerPressed: {
     opacity: 0.55,
   },
   entryTitle: {
     fontSize: 30,
-    fontWeight: '700',
-    color: '#fff',
+    fontWeight: "700",
+    color: "#fff",
     marginBottom: 10,
-    textAlign: 'center',
-    width: '82%',
+    textAlign: "center",
+    width: "82%",
   },
   entrySubtitle: {
     fontSize: 17,
-    color: '#bbb',
+    color: "#bbb",
     marginBottom: 28,
-    textAlign: 'center',
-    width: '78%',
+    textAlign: "center",
+    width: "78%",
     lineHeight: 24,
   },
   loadingText: {
-    color: '#fff',
+    color: "#fff",
     marginTop: 18,
     fontSize: 18,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   topRightActions: {
-    position: 'absolute',
+    position: "absolute",
     top: 58,
     right: 20,
     zIndex: 20,
   },
   topRightActionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
   },
   createShareBanner: {
-    position: 'absolute',
+    position: "absolute",
     top: 110,
     left: 20,
     right: 20,
     zIndex: 15,
   },
   listFab: {
-    position: 'absolute',
+    position: "absolute",
     right: 24,
     // Nudged down 4px from the New Event pill's bottom (30) so the FAB's
     // vertical center aligns with the New Event button's center (the Pulse
@@ -3702,11 +4089,11 @@ const styles = StyleSheet.create({
     width: 58,
     height: 58,
     borderRadius: 29,
-    backgroundColor: '#4CAF50',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "#4CAF50",
+    alignItems: "center",
+    justifyContent: "center",
     zIndex: 30,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOpacity: 0.25,
     shadowRadius: 12,
     elevation: 8,
@@ -3716,21 +4103,21 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   listFabGlyphRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   listFabGlyphDot: {
     width: 4,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#fff',
+    backgroundColor: "#fff",
     marginRight: 5,
   },
   listFabGlyphLine: {
     flex: 1,
     height: 2,
     borderRadius: 2,
-    backgroundColor: '#fff',
+    backgroundColor: "#fff",
   },
   // Pulse FAB — stacked directly above the list-view FAB. Same 58x58 /
   // #4CAF50 colour theme as New Event + List view; 12px gap between the
@@ -3738,17 +4125,17 @@ const styles = StyleSheet.create({
   // rest of the FAB stack so the ring glyph no longer clips into the
   // event card above.
   pulseFab: {
-    position: 'absolute',
+    position: "absolute",
     right: 24,
     bottom: 96,
     width: 58,
     height: 58,
     borderRadius: 29,
-    backgroundColor: '#4CAF50',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "#4CAF50",
+    alignItems: "center",
+    justifyContent: "center",
     zIndex: 30,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOpacity: 0.25,
     shadowRadius: 12,
     elevation: 8,
@@ -3756,53 +4143,53 @@ const styles = StyleSheet.create({
   pulseFabGlyph: {
     width: 28,
     height: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   pulseFabGlyphRingOuter: {
-    position: 'absolute',
+    position: "absolute",
     width: 26,
     height: 26,
     borderRadius: 13,
     borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.55)',
+    borderColor: "rgba(255,255,255,0.55)",
   },
   pulseFabGlyphRingInner: {
-    position: 'absolute',
+    position: "absolute",
     width: 16,
     height: 16,
     borderRadius: 8,
     borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.85)',
+    borderColor: "rgba(255,255,255,0.85)",
   },
   pulseFabGlyphDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#fff',
+    backgroundColor: "#fff",
   },
   secondaryButton: {
-    backgroundColor: '#1E1E1E',
+    backgroundColor: "#1E1E1E",
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 20,
   },
   secondaryButtonWide: {
-    backgroundColor: '#1E1E1E',
+    backgroundColor: "#1E1E1E",
     paddingVertical: 12,
     paddingHorizontal: 18,
     borderRadius: 20,
-    alignSelf: 'stretch',
-    alignItems: 'center',
+    alignSelf: "stretch",
+    alignItems: "center",
     marginTop: 8,
   },
   secondaryButtonText: {
-    color: '#fff',
-    fontWeight: '600',
+    color: "#fff",
+    fontWeight: "600",
   },
   deckStack: {
-    alignItems: 'center',
-    width: '100%',
+    alignItems: "center",
+    width: "100%",
   },
   cardWrap: {
     zIndex: 2,
@@ -3811,137 +4198,137 @@ const styles = StyleSheet.create({
   card: {
     width: width * 0.85,
     minHeight: 400,
-    backgroundColor: '#1E1E1E',
+    backgroundColor: "#1E1E1E",
     borderRadius: 20,
     padding: 22,
-    justifyContent: 'center',
-    overflow: 'hidden',
+    justifyContent: "center",
+    overflow: "hidden",
   },
   activeCard: {
     zIndex: 2,
-    backgroundColor: '#1E1E1E',
+    backgroundColor: "#1E1E1E",
     opacity: 1,
-    justifyContent: 'flex-start',
-    position: 'relative',
+    justifyContent: "flex-start",
+    position: "relative",
   },
   previewCard: {
-    position: 'absolute',
-    top: '50%',
+    position: "absolute",
+    top: "50%",
     marginTop: -190,
     zIndex: 1,
-    justifyContent: 'center',
+    justifyContent: "center",
   },
   prevOverlayCard: {
-    position: 'absolute',
-    top: '50%',
+    position: "absolute",
+    top: "50%",
     marginTop: -190,
     zIndex: 3,
-    justifyContent: 'center',
-    shadowColor: '#000',
+    justifyContent: "center",
+    shadowColor: "#000",
     shadowOpacity: 0.22,
     shadowRadius: 16,
     elevation: 12,
   },
   cardPreviewContent: {
     flex: 1,
-    justifyContent: 'center',
-    alignSelf: 'stretch',
+    justifyContent: "center",
+    alignSelf: "stretch",
     paddingBottom: 0,
     paddingRight: 84,
   },
   cardMainContent: {
-    alignSelf: 'stretch',
+    alignSelf: "stretch",
     paddingBottom: 18,
     paddingRight: 84,
   },
   cardMainContentCentered: {
     flex: 1,
-    justifyContent: 'center',
+    justifyContent: "center",
   },
   cardContentTapAreaCollapsed: {
     flex: 1,
-    alignSelf: 'stretch',
+    alignSelf: "stretch",
   },
   cardContentTapAreaExpanded: {
-    alignSelf: 'stretch',
+    alignSelf: "stretch",
   },
   cardBottomRight: {
-    position: 'absolute',
+    position: "absolute",
     right: 22,
     bottom: 22,
     zIndex: 4,
   },
   attendeeBadgeWrap: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-    backgroundColor: '#171717',
+    alignItems: "center",
+    justifyContent: "center",
+    position: "relative",
+    backgroundColor: "#171717",
   },
   attendeeBadgeWrapCompact: {
-    backgroundColor: '#141414',
+    backgroundColor: "#141414",
     marginLeft: 12,
     flexShrink: 0,
   },
   attendeeGlow: {
-    position: 'absolute',
-    backgroundColor: '#22c55e',
+    position: "absolute",
+    backgroundColor: "#22c55e",
     opacity: 0,
   },
   attendeeOutline: {
-    position: 'absolute',
-    borderColor: 'rgba(147, 197, 253, 0.25)',
+    position: "absolute",
+    borderColor: "rgba(147, 197, 253, 0.25)",
     borderWidth: 2,
   },
   attendeeBadgeContent: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   attendeeCountNumber: {
     fontSize: 18,
-    fontWeight: '700',
-    color: '#93c5fd',
+    fontWeight: "700",
+    color: "#93c5fd",
   },
   attendeeCountNumberCompact: {
     fontSize: 15,
   },
   holdBadgeHintWrap: {
-    position: 'absolute',
+    position: "absolute",
     bottom: -16,
   },
   holdBadgeHint: {
-    color: '#727272',
+    color: "#727272",
     fontSize: 10,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   title: {
     fontSize: 24,
-    fontWeight: 'bold',
-    color: 'white',
+    fontWeight: "bold",
+    color: "white",
     marginBottom: 10,
   },
   text: {
     fontSize: 18,
-    color: '#ccc',
+    color: "#ccc",
     marginBottom: 5,
   },
   holdHint: {
-    position: 'absolute',
+    position: "absolute",
     left: 22,
     right: 100,
     bottom: 44,
-    color: '#7d7d7d',
+    color: "#7d7d7d",
     fontSize: 12,
   },
   cardFlashOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(34,197,94,0.36)',
+    backgroundColor: "rgba(34,197,94,0.36)",
     borderRadius: 20,
     zIndex: 3,
   },
   detailsBlock: {
-    overflow: 'hidden',
+    overflow: "hidden",
     borderTopWidth: 1,
-    borderTopColor: '#2a2a2a',
+    borderTopColor: "#2a2a2a",
     paddingTop: 14,
     flexShrink: 1,
   },
@@ -3949,21 +4336,21 @@ const styles = StyleSheet.create({
     paddingBottom: 94,
   },
   detailsFade: {
-    position: 'absolute',
+    position: "absolute",
     left: 0,
     right: 0,
     bottom: 0,
     height: 42,
-    backgroundColor: 'rgba(30,30,30,0.92)',
+    backgroundColor: "rgba(30,30,30,0.92)",
   },
   detailLabel: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: "700",
     marginTop: 6,
   },
   detailText: {
-    color: '#bbb',
+    color: "#bbb",
     fontSize: 15,
     lineHeight: 22,
   },
@@ -3972,66 +4359,66 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   eventImage: {
-    width: '100%',
+    width: "100%",
     height: 170,
     borderRadius: 14,
     marginBottom: 10,
-    backgroundColor: '#2a2a2a',
+    backgroundColor: "#2a2a2a",
   },
   linkButton: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#1b2636',
+    alignSelf: "flex-start",
+    backgroundColor: "#1b2636",
     borderWidth: 1,
-    borderColor: '#2f4f75',
+    borderColor: "#2f4f75",
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 999,
   },
   linkButtonText: {
-    color: '#93c5fd',
-    fontWeight: '700',
+    color: "#93c5fd",
+    fontWeight: "700",
     fontSize: 14,
   },
   bottomActions: {
-    position: 'absolute',
+    position: "absolute",
     // Whole FAB stack (New Event / List / Pulse) lowered 20px so the Pulse
     // FAB sits below the event card without overlap.
     bottom: 30,
-    alignItems: 'center',
+    alignItems: "center",
   },
   button: {
-    backgroundColor: '#4CAF50',
+    backgroundColor: "#4CAF50",
     paddingVertical: 15,
     paddingHorizontal: 24,
     borderRadius: 30,
-    alignSelf: 'center',
+    alignSelf: "center",
     marginTop: 12,
   },
   buttonText: {
-    color: 'white',
-    fontWeight: 'bold',
+    color: "white",
+    fontWeight: "bold",
   },
   parsePreviewText: {
-    width: '80%',
-    color: '#8fd6a7',
+    width: "80%",
+    color: "#8fd6a7",
     fontSize: 12,
     marginTop: -8,
     marginBottom: 12,
   },
   parsePreviewTextWarning: {
-    color: '#f5c16c',
+    color: "#f5c16c",
   },
   input: {
-    width: '80%',
-    backgroundColor: '#1E1E1E',
-    color: 'white',
+    width: "80%",
+    backgroundColor: "#1E1E1E",
+    color: "white",
     padding: 15,
     borderRadius: 10,
     marginBottom: 15,
   },
   inputAlt: {
-    backgroundColor: '#2a2a2a',
-    color: 'white',
+    backgroundColor: "#2a2a2a",
+    color: "white",
     padding: 12,
     borderRadius: 10,
     marginBottom: 10,
@@ -4039,33 +4426,33 @@ const styles = StyleSheet.create({
   },
   inputMultiline: {
     minHeight: 72,
-    textAlignVertical: 'top',
+    textAlignVertical: "top",
   },
   emptyWrap: {
-    alignItems: 'center',
+    alignItems: "center",
   },
   emptyTitle: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 22,
-    fontWeight: '700',
+    fontWeight: "700",
     marginBottom: 8,
   },
   emptyText: {
-    color: '#aaa',
+    color: "#aaa",
     fontSize: 15,
   },
   stickyHeaderWrap: {
-    backgroundColor: '#121212',
+    backgroundColor: "#121212",
     paddingBottom: 10,
     paddingTop: 6,
   },
   dateHeader: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   listItemWrap: {
-    shadowColor: '#86efac',
+    shadowColor: "#86efac",
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 0 },
   },
@@ -4073,29 +4460,29 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   listItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#1E1E1E',
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#1E1E1E",
     borderRadius: 16,
     padding: 14,
     marginBottom: 10,
-    position: 'relative',
-    overflow: 'hidden',
+    position: "relative",
+    overflow: "hidden",
   },
   listItemFlashOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(34,197,94,0.3)',
+    backgroundColor: "rgba(34,197,94,0.3)",
     borderRadius: 16,
   },
   listItemMainPressable: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   listLine: {
     width: 4,
     height: 42,
-    backgroundColor: '#4CAF50',
+    backgroundColor: "#4CAF50",
     borderRadius: 4,
     marginRight: 12,
   },
@@ -4108,45 +4495,45 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   listTitle: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: "700",
     marginBottom: 4,
   },
   listMeta: {
-    color: '#aaa',
+    color: "#aaa",
     fontSize: 14,
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: "rgba(0,0,0,0.6)",
+    justifyContent: "center",
+    alignItems: "center",
     padding: 20,
   },
   modalCard: {
-    width: '100%',
+    width: "100%",
     maxWidth: 360,
-    maxHeight: '84%',
-    backgroundColor: '#1E1E1E',
+    maxHeight: "84%",
+    backgroundColor: "#1E1E1E",
     borderRadius: 20,
     padding: 20,
   },
   modalHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     marginBottom: 4,
   },
   modalTitle: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 20,
-    fontWeight: '700',
+    fontWeight: "700",
     flex: 1,
     marginRight: 10,
   },
   modalMeta: {
-    color: '#bbb',
+    color: "#bbb",
     fontSize: 15,
     marginBottom: 6,
   },
@@ -4159,14 +4546,14 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   inlineActionButton: {
-    backgroundColor: '#2a2a2a',
+    backgroundColor: "#2a2a2a",
     paddingVertical: 6,
     paddingHorizontal: 14,
     borderRadius: 20,
   },
   inlineActionButtonText: {
-    color: '#93c5fd',
-    fontWeight: '700',
+    color: "#93c5fd",
+    fontWeight: "700",
     fontSize: 13,
   },
   editFormWrap: {
@@ -4177,25 +4564,25 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   nameRow: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 16,
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#2a2a2a',
+    borderBottomColor: "#2a2a2a",
   },
   decommitButton: {
     marginTop: 16,
-    alignSelf: 'flex-start',
-    backgroundColor: '#2A1A1A',
+    alignSelf: "flex-start",
+    backgroundColor: "#2A1A1A",
     borderWidth: 1,
-    borderColor: '#7f1d1d',
+    borderColor: "#7f1d1d",
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 999,
   },
   decommitButtonText: {
-    color: '#fca5a5',
-    fontWeight: '700',
+    color: "#fca5a5",
+    fontWeight: "700",
     fontSize: 14,
   },
   // ── Event wall (read-only feed inside the inline detail view) ────────────
@@ -4203,46 +4590,46 @@ const styles = StyleSheet.create({
     marginTop: 22,
     paddingTop: 16,
     borderTopWidth: 1,
-    borderTopColor: '#2a2a2a',
+    borderTopColor: "#2a2a2a",
   },
   eventWallTitle: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: "700",
     marginBottom: 10,
   },
   eventWallEmpty: {
-    color: '#555',
+    color: "#555",
     fontSize: 14,
-    fontStyle: 'italic',
+    fontStyle: "italic",
   },
   eventWallPost: {
-    backgroundColor: '#242424',
+    backgroundColor: "#242424",
     borderLeftWidth: 3,
-    borderLeftColor: '#4CAF50',
+    borderLeftColor: "#4CAF50",
     borderRadius: 10,
     paddingVertical: 10,
     paddingHorizontal: 12,
     marginBottom: 10,
   },
   eventWallAuthor: {
-    color: '#93c5fd',
+    color: "#93c5fd",
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: "700",
     marginBottom: 3,
   },
   eventWallText: {
-    color: '#e5e5e5',
+    color: "#e5e5e5",
     fontSize: 14,
     lineHeight: 20,
   },
   eventWallAttachment: {
-    color: '#cfd8dc',
+    color: "#cfd8dc",
     fontSize: 13,
     marginTop: 6,
   },
   eventWallTimestamp: {
-    color: '#666',
+    color: "#666",
     fontSize: 11,
     marginTop: 6,
   },
@@ -4250,56 +4637,56 @@ const styles = StyleSheet.create({
     marginTop: 24,
     paddingTop: 18,
     borderTopWidth: 1,
-    borderTopColor: '#2a2a2a',
+    borderTopColor: "#2a2a2a",
   },
   chatroomTitle: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: "700",
     marginBottom: 4,
   },
   chatroomSubtitle: {
-    color: '#666',
+    color: "#666",
     fontSize: 12,
     marginBottom: 14,
     lineHeight: 18,
   },
   chatroomEmpty: {
-    color: '#555',
+    color: "#555",
     fontSize: 14,
     marginBottom: 14,
-    fontStyle: 'italic',
+    fontStyle: "italic",
   },
   chatBubble: {
-    backgroundColor: '#2a2a2a',
+    backgroundColor: "#2a2a2a",
     borderRadius: 12,
     padding: 12,
     marginBottom: 10,
   },
   chatAuthor: {
-    color: '#93c5fd',
+    color: "#93c5fd",
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: "700",
     marginBottom: 4,
   },
   chatText: {
-    color: '#e5e5e5',
+    color: "#e5e5e5",
     fontSize: 14,
     lineHeight: 20,
   },
   chatAttachment: {
-    color: '#888',
+    color: "#888",
     fontSize: 12,
     marginTop: 4,
   },
   chatTimestamp: {
-    color: '#555',
+    color: "#555",
     fontSize: 11,
     marginTop: 6,
   },
   chatInputRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
+    flexDirection: "row",
+    alignItems: "flex-end",
     gap: 8,
   },
   chatInputBox: {
@@ -4310,27 +4697,27 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#2a2a2a',
+    backgroundColor: "#2a2a2a",
     borderWidth: 1,
-    borderColor: '#3a3a3a',
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderColor: "#3a3a3a",
+    alignItems: "center",
+    justifyContent: "center",
     marginBottom: 10,
   },
   attachmentButtonIcon: {
-    color: '#93c5fd',
+    color: "#93c5fd",
     fontSize: 26,
-    fontWeight: '700',
+    fontWeight: "700",
     lineHeight: 28,
     marginTop: -2,
   },
   attachmentChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    backgroundColor: '#1f2b3a',
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    backgroundColor: "#1f2b3a",
     borderWidth: 1,
-    borderColor: '#2f4f75',
+    borderColor: "#2f4f75",
     paddingLeft: 12,
     paddingRight: 4,
     paddingVertical: 4,
@@ -4338,40 +4725,40 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   attachmentChipText: {
-    color: '#93c5fd',
+    color: "#93c5fd",
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: "600",
     marginRight: 6,
   },
   attachmentChipRemove: {
     width: 22,
     height: 22,
     borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   attachmentChipRemoveText: {
-    color: '#93c5fd',
+    color: "#93c5fd",
     fontSize: 16,
     lineHeight: 18,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   chatInputBarWrap: {
     paddingHorizontal: 4,
     paddingTop: 8,
     paddingBottom: 4,
     borderTopWidth: 1,
-    borderTopColor: '#2a2a2a',
+    borderTopColor: "#2a2a2a",
   },
   chatInputBar: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
+    flexDirection: "row",
+    alignItems: "flex-end",
     gap: 8,
   },
   chatInputBarField: {
     flex: 1,
-    backgroundColor: '#2a2a2a',
-    color: '#fff',
+    backgroundColor: "#2a2a2a",
+    color: "#fff",
     borderRadius: 20,
     paddingVertical: 10,
     paddingHorizontal: 14,
@@ -4382,43 +4769,43 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#2a2a2a',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "#2a2a2a",
+    alignItems: "center",
+    justifyContent: "center",
   },
   chatActionButtonSend: {
-    backgroundColor: '#3b82f6',
+    backgroundColor: "#3b82f6",
   },
   chatActionButtonGlyph: {
-    color: '#93c5fd',
+    color: "#93c5fd",
     fontSize: 22,
-    fontWeight: '700',
+    fontWeight: "700",
     lineHeight: 24,
   },
   chatActionButtonGlyphSend: {
-    color: '#fff',
+    color: "#fff",
   },
   attachmentMenuCard: {
-    width: '100%',
+    width: "100%",
     maxWidth: 340,
-    backgroundColor: '#1E1E1E',
+    backgroundColor: "#1E1E1E",
     borderRadius: 20,
     padding: 18,
   },
   attachmentMenuTitle: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: "700",
     marginBottom: 4,
   },
   attachmentMenuSubtitle: {
-    color: '#888',
+    color: "#888",
     fontSize: 13,
     marginBottom: 14,
   },
   attachmentMenuRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingVertical: 12,
     paddingHorizontal: 6,
     borderRadius: 12,
@@ -4427,8 +4814,8 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     marginRight: 12,
   },
   attachmentMenuIconText: {
@@ -4438,52 +4825,52 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   attachmentMenuRowTitle: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   attachmentMenuRowSub: {
-    color: '#888',
+    color: "#888",
     fontSize: 12,
     marginTop: 2,
   },
   attachmentMenuCancel: {
     marginTop: 10,
     paddingVertical: 12,
-    alignItems: 'center',
+    alignItems: "center",
     borderTopWidth: 1,
-    borderTopColor: '#2a2a2a',
+    borderTopColor: "#2a2a2a",
   },
   attachmentMenuCancelText: {
-    color: '#93c5fd',
+    color: "#93c5fd",
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: "600",
   },
 
   // Share-event flow styles ─────────────────────────────────────────────
   modalHeaderActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
   },
   shareIconButton: {
-    backgroundColor: '#2a2a2a',
+    backgroundColor: "#2a2a2a",
     width: 34,
     height: 34,
     borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   shareIconGlyph: {
-    color: '#93c5fd',
+    color: "#93c5fd",
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   shareConfirmationBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#1f3a2a',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#1f3a2a",
     borderRadius: 12,
     paddingVertical: 8,
     paddingHorizontal: 12,
@@ -4491,90 +4878,90 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   shareConfirmationText: {
-    color: '#a7f3d0',
+    color: "#a7f3d0",
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: "600",
     flex: 1,
     marginRight: 8,
   },
   shareConfirmationDismiss: {
-    color: '#a7f3d0',
+    color: "#a7f3d0",
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   shareSheetCard: {
-    width: '100%',
+    width: "100%",
     maxWidth: 360,
-    backgroundColor: '#1E1E1E',
+    backgroundColor: "#1E1E1E",
     borderRadius: 20,
     padding: 20,
   },
   shareSheetTitle: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 20,
-    fontWeight: '700',
+    fontWeight: "700",
     marginBottom: 4,
   },
   shareSheetSubtitle: {
-    color: '#bbb',
+    color: "#bbb",
     fontSize: 14,
     marginBottom: 16,
   },
   shareBubbleRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 12,
     marginBottom: 6,
   },
   shareBubble: {
     flex: 1,
-    backgroundColor: '#2a2a2a',
+    backgroundColor: "#2a2a2a",
     borderRadius: 18,
     paddingVertical: 18,
     paddingHorizontal: 14,
-    alignItems: 'center',
+    alignItems: "center",
   },
   shareBubbleIcon: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#1E1E1E',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "#1E1E1E",
+    alignItems: "center",
+    justifyContent: "center",
     marginBottom: 10,
   },
   shareBubbleIconGlyph: {
-    color: '#93c5fd',
+    color: "#93c5fd",
     fontSize: 22,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   shareBubbleTitle: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: "700",
     marginBottom: 2,
   },
   shareBubbleSub: {
-    color: '#888',
+    color: "#888",
     fontSize: 12,
-    textAlign: 'center',
+    textAlign: "center",
   },
   contactPickerCard: {
-    width: '100%',
+    width: "100%",
     maxWidth: 360,
-    maxHeight: '84%',
-    backgroundColor: '#1E1E1E',
+    maxHeight: "84%",
+    backgroundColor: "#1E1E1E",
     borderRadius: 20,
     padding: 20,
   },
   contactPickerSubtitle: {
-    color: '#bbb',
+    color: "#bbb",
     fontSize: 13,
     marginTop: 4,
     marginBottom: 10,
   },
   contactSearchInput: {
-    backgroundColor: '#2a2a2a',
-    color: '#fff',
+    backgroundColor: "#2a2a2a",
+    color: "#fff",
     borderRadius: 14,
     paddingVertical: 10,
     paddingHorizontal: 14,
@@ -4589,40 +4976,40 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   contactRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingVertical: 10,
     paddingHorizontal: 10,
     borderRadius: 14,
     marginBottom: 4,
   },
   contactRowSelected: {
-    backgroundColor: '#1f2a3a',
+    backgroundColor: "#1f2a3a",
   },
   contactAvatar: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#2a2a2a',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "#2a2a2a",
+    alignItems: "center",
+    justifyContent: "center",
     marginRight: 12,
   },
   contactAvatarText: {
-    color: '#93c5fd',
+    color: "#93c5fd",
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   contactRowTextWrap: {
     flex: 1,
   },
   contactName: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   contactHandle: {
-    color: '#888',
+    color: "#888",
     fontSize: 12,
     marginTop: 1,
   },
@@ -4631,40 +5018,40 @@ const styles = StyleSheet.create({
     height: 22,
     borderRadius: 11,
     borderWidth: 1.5,
-    borderColor: '#555',
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderColor: "#555",
+    alignItems: "center",
+    justifyContent: "center",
   },
   contactCheckboxOn: {
-    backgroundColor: '#3b82f6',
-    borderColor: '#3b82f6',
+    backgroundColor: "#3b82f6",
+    borderColor: "#3b82f6",
   },
   contactCheckboxMark: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   contactEmpty: {
-    color: '#888',
+    color: "#888",
     fontSize: 13,
-    textAlign: 'center',
+    textAlign: "center",
     paddingVertical: 20,
   },
   shareCodeButton: {
-    alignSelf: 'stretch',
+    alignSelf: "stretch",
     borderWidth: 1,
-    borderColor: '#3b82f6',
+    borderColor: "#3b82f6",
     borderRadius: 20,
     paddingVertical: 10,
     paddingHorizontal: 14,
-    alignItems: 'center',
+    alignItems: "center",
     marginTop: 4,
     marginBottom: 6,
   },
   shareCodeButtonText: {
-    color: '#93c5fd',
+    color: "#93c5fd",
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   buttonDisabled: {
     opacity: 0.45,
